@@ -1402,6 +1402,17 @@ html{background:var(--bg);min-height:100%;}
 /* пароль по центру всього рядка (з урахуванням значка замка) */
 .lock-pill .lock-inp{padding-left:0!important;padding-right:56px!important;text-align:center!important;}
 .tab-btn.tab-icon{display:inline-flex!important;align-items:center;justify-content:center;position:relative;}
+
+#recipeMoves{display:none!important;}
+.ri-tiles>div{cursor:pointer;transition:box-shadow .15s,background .15s;}
+.ri-tiles>div:hover{background:#EBEBF0;}
+.ri-tiles>div.on{background:#fff;box-shadow:0 0 0 1.5px #1C1C1E;}
+.ri-dlg{height:min(680px,calc(100vh - 40px));height:min(680px,calc(100dvh - 40px));max-height:none!important;display:flex;flex-direction:column;overflow:hidden!important;}
+.ri-dlg>.aging-head,.ri-dlg>.ri-per{flex:none;}
+.ri-dlg #riBody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:0 -24px -24px;padding:0 24px 24px;}
+html:has(.ui-dlg-wrap),html:has(.ui-dlg-wrap) body{overflow:hidden!important;overscroll-behavior:none;}
+.ui-dlg-wrap{overscroll-behavior:contain;}
+.ui-dlg{overscroll-behavior:contain;}
 </style>
 <script>
 // ── Вхід за паролем ──
@@ -4383,67 +4394,125 @@ function openFormModal(fieldSel, title, coll, prep) {
 
 
 // ── Інформація по продукту за період ──
+function riPeriod(per) {
+  const now = new Date(); let from = null, to = null, label = 'Весь час';
+  if (per === 'month') { from = new Date(now.getFullYear(), now.getMonth(), 1); label = 'Цей місяць'; }
+  else if (per === 'prev') { from = new Date(now.getFullYear(), now.getMonth() - 1, 1); to = new Date(now.getFullYear(), now.getMonth(), 1); label = 'Минулий місяць'; }
+  else if (per === 'q') { from = new Date(now.getFullYear(), now.getMonth() - 2, 1); label = 'Останні 3 місяці'; }
+  else if (per === 'year') { from = new Date(now.getFullYear(), 0, 1); label = 'Цей рік'; }
+  const fd = d => d.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  if (from) label += ` (${fd(from)} – ${fd(to ? new Date(to - 864e5) : now)})`;
+  return { from, to, label };
+}
+function riData(rid, per) {
+  const r = DB.recipes.find(x => x.id === rid);
+  const { from, to, label } = riPeriod(per);
+  const inR = d => { const t = new Date(d); return (!from || t >= from) && (!to || t < to); };
+  const prods = (DB.productions || []).filter(p => p.recipeId === rid && inR(p.date));
+  const ships = (DB.shipments || []).filter(x => x.recipeId === rid && inR(x.date));
+  const wos = (DB.writeoffs || []).filter(w => w.key === 'fg_' + rid && inR(w.date));
+  const sum = (a, f) => a.reduce((t, x) => t + (f(x) || 0), 0);
+  const d = {
+    r, label, prods, ships, wos,
+    prodKg: sum(prods, p => p.totalKg), shipKg: sum(ships, x => x.amountKg), woKg: sum(wos, w => w.qty),
+    rev: sum(ships, x => x.totalSum), cogs: sum(ships, x => x.totalCost),
+    agingList: agingBatches(rid), stock: DB.finishedGoods[rid] || 0,
+    cpk: shipCostPerKg(r), price: r.targetPrice || 0, clients: {},
+  };
+  d.aging = sum(d.agingList, p => p.totalKg);
+  ships.forEach(x => { const c = x.client || 'Без клієнта'; d.clients[c] = (d.clients[c] || 0) + (x.amountKg || 0); });
+  d.ops = [...prods.map(p => ({ k: 'prod', d: p.date, t: 'Виробництво' + (p.released === false ? ' · на витримці' : ''), q: p.totalKg })),
+           ...ships.map(x => ({ k: 'ship', d: x.date, t: 'Відвантаження' + (x.client ? ' · ' + x.client : ''), q: -x.amountKg, sum: x.totalSum })),
+           ...wos.map(w => ({ k: 'wo', d: w.date, t: 'Списання' + (w.reason ? ' · ' + w.reason : ''), q: -w.qty }))]
+    .sort((a, b) => b.d.localeCompare(a.d));
+  return d;
+}
 function openRecipeInfo(rid) {
   const r = DB.recipes.find(x => x.id === rid);
   if (!r) return;
+  let per = 'month', flt = 'all';
   const wrap = document.createElement('div');
   wrap.className = 'ui-dlg-wrap';
   wrap.innerHTML = `<div class="ui-dlg aging-dlg ri-dlg" role="dialog" aria-modal="true">
-    <div class="aging-head"><div><div class="aging-title">${escHtml(r.name)}</div><div class="aging-sub" id="riSub"></div></div>
-      <button type="button" class="aging-x" data-close aria-label="Закрити">×</button></div>
+    <div class="aging-head"><div><div class="aging-title">${escHtml(r.name)}</div><div class="aging-sub">${r.category === 'elsewhere' ? 'Elsewhere' : r.category === 'tester' ? 'Тестер' : 'Постійні смаки'} · ${r.data?.tobBaseType === 'light' ? 'Light' : 'Strong'}</div></div>
+      <div style="display:flex;gap:8px;align-items:center"><button type="button" class="sx-dl" data-pdf title="Звіт у PDF за вибраний період" aria-label="PDF"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg></button>
+      <button type="button" class="aging-x" data-close aria-label="Закрити">×</button></div></div>
     <div class="ri-per">${[['month','Цей місяць'],['prev','Минулий'],['q','3 місяці'],['year','Рік'],['all','Весь час']].map(([k, l]) => `<button type="button" data-p="${k}">${l}</button>`).join('')}</div>
     <div id="riBody"></div></div>`;
   const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); };
   const onKey = e => { if (e.key === 'Escape') close(); };
   wrap.addEventListener('click', e => {
     if (e.target === wrap || e.target.closest('[data-close]')) return close();
-    const b = e.target.closest('.ri-per button'); if (b) draw(b.dataset.p);
+    if (e.target.closest('[data-pdf]')) return exportRecipeInfoPDF(rid, per);
+    const b = e.target.closest('.ri-per button'); if (b) { per = b.dataset.p; draw(); return; }
+    const t = e.target.closest('.ri-tiles [data-f]'); if (t) { flt = flt === t.dataset.f ? 'all' : t.dataset.f; draw(); }
   });
   document.addEventListener('keydown', onKey);
   document.body.appendChild(wrap);
   const kg = x => kgFmt(x || 0), m = x => Math.round(x || 0).toLocaleString('uk-UA') + ' грн';
-  const draw = per => {
+  const dd = x => new Date(x).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: '2-digit' });
+  const draw = () => {
     wrap.querySelectorAll('.ri-per button').forEach(b => b.classList.toggle('on', b.dataset.p === per));
-    const now = new Date(); let from = null, to = null;
-    if (per === 'month') { from = new Date(now.getFullYear(), now.getMonth(), 1); }
-    else if (per === 'prev') { from = new Date(now.getFullYear(), now.getMonth() - 1, 1); to = new Date(now.getFullYear(), now.getMonth(), 1); }
-    else if (per === 'q') { from = new Date(now.getFullYear(), now.getMonth() - 2, 1); }
-    else if (per === 'year') { from = new Date(now.getFullYear(), 0, 1); }
-    const inR = d => { const t = new Date(d); return (!from || t >= from) && (!to || t < to); };
-    const prods = (DB.productions || []).filter(p => p.recipeId === rid && inR(p.date));
-    const ships = (DB.shipments || []).filter(x => x.recipeId === rid && inR(x.date));
-    const wos = (DB.writeoffs || []).filter(w => w.key === 'fg_' + rid && inR(w.date));
-    const prodKg = prods.reduce((a, p) => a + (p.totalKg || 0), 0);
-    const shipKg = ships.reduce((a, x) => a + (x.amountKg || 0), 0);
-    const rev = ships.reduce((a, x) => a + (x.totalSum || 0), 0);
-    const cogs = ships.reduce((a, x) => a + (x.totalCost || 0), 0);
-    const woKg = wos.reduce((a, w) => a + (w.qty || 0), 0);
-    const aging = agingBatches(rid).reduce((a, p) => a + (p.totalKg || 0), 0);
-    const cpk = shipCostPerKg(r), price = r.targetPrice || 0;
-    const clients = {}; ships.forEach(x => { const c = x.client || 'Без клієнта'; clients[c] = (clients[c] || 0) + (x.amountKg || 0); });
-    const ops = [...prods.map(p => ({ d: p.date, t: 'Виробництво', q: p.totalKg, c: 'up' })), ...ships.map(x => ({ d: x.date, t: 'Відвантаження' + (x.client ? ' · ' + x.client : ''), q: -x.amountKg, c: 'down' })), ...wos.map(w => ({ d: w.date, t: 'Списання' + (w.reason ? ' · ' + w.reason : ''), q: -w.qty, c: 'down' }))]
-      .sort((a, b) => b.d.localeCompare(a.d)).slice(0, 12);
-    gn('riSub').textContent = (r.category === 'elsewhere' ? 'Elsewhere' : r.category === 'tester' ? 'Тестер' : 'Постійні смаки') + ' · ' + (r.data?.tobBaseType === 'light' ? 'Light' : 'Strong');
+    const d = riData(rid, per);
+    const tile = (f, l, v, sub) => `<div data-f="${f}" class="${flt === f ? 'on' : ''}" role="button" tabindex="0"><span>${l}</span><b>${v}</b><i>${sub}</i></div>`;
+    let listHtml;
+    if (flt === 'stock') {
+      listHtml = `<div class="rep-sec-title" style="margin-top:14px">На витримці</div>` + (d.agingList.length
+        ? `<div class="ri-rows">${d.agingList.map(p => `<div><span>${dd(p.date)} · готово ${dd(p.agingUntil)}</span><b>${kg(p.totalKg)}</b></div>`).join('')}</div>`
+        : '<div class="log-empty">Партій на витримці немає</div>');
+    } else {
+      const ops = (flt === 'all' ? d.ops : d.ops.filter(o => o.k === flt));
+      const ttl = { all: 'Операції', prod: 'Виробництво', ship: 'Відвантаження', wo: 'Списання' }[flt];
+      listHtml = `<div class="rep-sec-title" style="margin-top:14px">${ttl}</div>` + (ops.length
+        ? `<div class="ri-rows">${ops.slice(0, 50).map(o => `<div><span>${dd(o.d)} · ${escHtml(o.t)}</span><b class="${o.q > 0 ? 'aud-plus' : 'aud-minus'}">${o.q > 0 ? '+' : '−'}${kg(Math.abs(o.q))}</b></div>`).join('')}</div>`
+        : '<div class="log-empty">Операцій за період немає</div>');
+    }
     gn('riBody').innerHTML = `
       <div class="aud-tiles ri-tiles">
-        <div><span>Вироблено</span><b>${kg(prodKg)}</b><i>${prods.length} парт.</i></div>
-        <div><span>Відвантажено</span><b>${kg(shipKg)}</b><i>${ships.length} відв.</i></div>
-        <div><span>Списано</span><b>${kg(woKg)}</b><i>${wos.length} зап.</i></div>
-        <div><span>На складі зараз</span><b>${kg(DB.finishedGoods[rid])}</b><i>на витримці ${kg(aging)}</i></div>
+        ${tile('prod', 'Вироблено', kg(d.prodKg), d.prods.length + ' парт.')}
+        ${tile('ship', 'Відвантажено', kg(d.shipKg), d.ships.length + ' відв.')}
+        ${tile('wo', 'Списано', kg(d.woKg), d.wos.length + ' зап.')}
+        ${tile('stock', 'На складі зараз', kg(d.stock), 'на витримці ' + kg(d.aging))}
       </div>
       <div class="ri-rows">
-        <div><span>Виручка за період</span><b>${m(rev)}</b></div>
-        <div><span>Собівартість відвантаженого</span><b>${m(cogs)}</b></div>
-        <div><span>Валовий прибуток</span><b class="${rev - cogs >= 0 ? 'aud-plus' : 'aud-minus'}">${m(rev - cogs)}</b></div>
-        <div><span>Середня ціна продажу</span><b>${shipKg ? m(rev / shipKg) + '/кг' : '–'}</b></div>
-        <div><span>Собівартість 1 кг (зараз)</span><b>${m(cpk)}/кг</b></div>
-        <div><span>Ціна продажу на картці</span><b>${price ? m(price) + '/кг' : '–'}</b></div>
+        <div><span>Виручка за період</span><b>${m(d.rev)}</b></div>
+        <div><span>Собівартість відвантаженого</span><b>${m(d.cogs)}</b></div>
+        <div><span>Валовий прибуток</span><b class="${d.rev - d.cogs >= 0 ? 'aud-plus' : 'aud-minus'}">${m(d.rev - d.cogs)}</b></div>
+        <div><span>Середня ціна продажу</span><b>${d.shipKg ? m(d.rev / d.shipKg) + '/кг' : '–'}</b></div>
+        <div><span>Собівартість 1 кг (зараз)</span><b>${m(d.cpk)}/кг</b></div>
+        <div><span>Ціна продажу на картці</span><b>${d.price ? m(d.price) + '/кг' : '–'}</b></div>
       </div>
-      ${Object.keys(clients).length ? `<div class="rep-sec-title" style="margin-top:14px">Клієнти</div><div class="ri-rows">${Object.entries(clients).sort((a, b) => b[1] - a[1]).map(([c, q]) => `<div><span>${escHtml(c)}</span><b>${kg(q)}</b></div>`).join('')}</div>` : ''}
-      <div class="rep-sec-title" style="margin-top:14px">Операції</div>
-      ${ops.length ? `<div class="ri-rows">${ops.map(o => `<div><span>${new Date(o.d).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: '2-digit' })} · ${escHtml(o.t)}</span><b class="${o.c === 'up' ? 'aud-plus' : 'aud-minus'}">${o.q > 0 ? '+' : '−'}${kg(Math.abs(o.q))}</b></div>`).join('')}</div>` : '<div class="log-empty">Операцій за період немає</div>'}`;
+      ${Object.keys(d.clients).length && (flt === 'all' || flt === 'ship') ? `<div class="rep-sec-title" style="margin-top:14px">Клієнти</div><div class="ri-rows">${Object.entries(d.clients).sort((a, b) => b[1] - a[1]).map(([c, q]) => `<div><span>${escHtml(c)}</span><b>${kg(q)}</b></div>`).join('')}</div>` : ''}
+      ${listHtml}`;
   };
-  draw('month');
+  draw();
+}
+// PDF-звіт по продукту за вибраний період
+async function exportRecipeInfoPDF(rid, per) {
+  const d = riData(rid, per);
+  const kg = x => kgFmt(x || 0), m = x => Math.round(x || 0).toLocaleString('uk-UA') + ' грн';
+  const dd = x => new Date(x).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const today = dd(new Date());
+  const blocks = [
+    `<header><h1>${escHtml(d.r.name)}</h1><div class="meta">${escHtml(d.label)} · сформовано ${today}</div></header>`,
+    `<div class="bl-sec"><h2>Підсумок</h2><table><tbody>
+      <tr><td>Вироблено</td><td>${kg(d.prodKg)}</td><td class="muted">${d.prods.length} парт.</td></tr>
+      <tr><td>Відвантажено</td><td>${kg(d.shipKg)}</td><td class="muted">${d.ships.length} відв.</td></tr>
+      <tr><td>Списано</td><td>${kg(d.woKg)}</td><td class="muted">${d.wos.length} зап.</td></tr>
+      <tr><td>На складі зараз</td><td>${kg(d.stock)}</td><td class="muted">на витримці ${kg(d.aging)}</td></tr>
+    </tbody></table></div>`,
+    `<div class="bl-sec"><h2>Фінанси</h2><table><tbody>
+      <tr><td>Виручка за період</td><td>${m(d.rev)}</td></tr>
+      <tr><td>Собівартість відвантаженого</td><td>${m(d.cogs)}</td></tr>
+      <tr><td><b>Валовий прибуток</b></td><td><b>${m(d.rev - d.cogs)}</b></td></tr>
+      <tr><td>Середня ціна продажу</td><td>${d.shipKg ? m(d.rev / d.shipKg) + '/кг' : '–'}</td></tr>
+      <tr><td>Собівартість 1 кг (зараз)</td><td>${m(d.cpk)}/кг</td></tr>
+      <tr><td>Ціна продажу на картці</td><td>${d.price ? m(d.price) + '/кг' : '–'}</td></tr>
+    </tbody></table></div>`,
+    ...(Object.keys(d.clients).length ? [`<div class="bl-sec"><h2>Клієнти</h2><table><thead><tr><th style="text-align:left">Клієнт</th><th>Кількість</th></tr></thead><tbody>${Object.entries(d.clients).sort((a, b) => b[1] - a[1]).map(([c, q]) => `<tr><td>${escHtml(c)}</td><td>${kg(q)}</td></tr>`).join('')}</tbody></table></div>`] : []),
+    `<div class="bl-sec"><h2>Операції</h2>${d.ops.length ? `<table><thead><tr><th style="text-align:left;width:90px">Дата</th><th style="text-align:left">Операція</th><th>Кількість</th></tr></thead><tbody>${d.ops.map(o => `<tr><td style="text-align:left">${dd(o.d)}</td><td style="text-align:left">${escHtml(o.t)}</td><td>${o.q > 0 ? '+' : '−'}${kg(Math.abs(o.q))}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Операцій за період немає</p>'}</div>`,
+  ];
+  await blocksToPdf({ blocks, filename: `${d.r.name} – ${d.label.replace(/[()]/g, '').replace(/\s*–\s*/g, '-')}.pdf`.replace(/[\\/:*?"<>|]/g, '.') });
 }
 
 function deleteRecipe() {
@@ -8572,5 +8641,13 @@ scheduleBalanceStages();
 
 <button class="fab-add" id="fabAdd" onclick="onFabClick()" title="Новий рецепт">+</button>
 <div id="toastMsg" class="toast"></div>
+<script>
+document.addEventListener('touchmove', e => {
+  const w = e.target.closest && e.target.closest('.ui-dlg-wrap');
+  if (!w) return;
+  const sc = e.target.closest('#riBody, .ui-dlg');
+  if (!sc || (sc.scrollHeight <= sc.clientHeight + 1 && !e.target.closest('#riBody'))) e.preventDefault();
+}, { passive: false });
+</script>
 </body>
 </html>
