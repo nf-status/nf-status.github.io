@@ -1413,6 +1413,11 @@ html{background:var(--bg);min-height:100%;}
 html:has(.ui-dlg-wrap),html:has(.ui-dlg-wrap) body{overflow:hidden!important;overscroll-behavior:none;}
 .ui-dlg-wrap{overscroll-behavior:contain;}
 .ui-dlg{overscroll-behavior:contain;}
+#auditGrid .aud-row,#auditGrid .aud-head{display:grid;grid-template-columns:minmax(0,1fr) 96px 110px 28px;gap:10px;align-items:center;}
+#auditGrid .aud-head{padding:0 4px 6px;font-size:11.5px;color:var(--text3);text-align:center;}
+#auditGrid .aud-sys{text-align:center;font-size:13px;color:var(--text2);font-variant-numeric:tabular-nums;}
+#auditGrid .aud-inp::placeholder{color:#C7C7CC;}
+@media (max-width:640px){#auditGrid .aud-row,#auditGrid .aud-head{grid-template-columns:minmax(0,1fr) 72px 84px 22px;gap:6px;}}
 </style>
 <script>
 // ── Вхід за паролем ──
@@ -1686,11 +1691,11 @@ document.documentElement.classList.add('locked', 'decoy');
       <button class="full-action-btn" onclick="flashSave(this, confirmProduction, 'productions', 'Виробництво збережено')">✓ Підтвердити виробництво</button>
     </div>
     <div class="ops-box">
-      <div class="ops-title"><span>Журнал виробництва</span><div class="ops-actions"><div class="sx" data-target="prodLog"><input class="sx-inp" type="text" enterkeyhint="search" autocomplete="off" oninput="sxFilter(this)" onkeydown="if(event.key==='Escape')sxClose(this)"><button type="button" class="sx-btn" onclick="sxToggle(this)" title="Пошук" aria-label="Пошук"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div><div class="pf" data-cb="renderProdLog"><button type="button" class="pf-btn" onclick="togglePf(this)" title="Період: весь час" aria-label="Період"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="pf-lbl">Весь час</span></button><div class="pf-pop"><div class="pf-presets"><button type="button" onclick="pfPreset(this,'month')">Цей місяць</button><button type="button" onclick="pfPreset(this,'prev')">Минулий місяць</button><button type="button" onclick="pfPreset(this,'quarter')">Квартал</button><button type="button" onclick="pfPreset(this,'year')">Рік</button><button type="button" onclick="pfPreset(this,'all')">Весь час</button></div><div class="pf-dates"><label><input type="date" id="prodLogFrom" class="finp" onchange="pfChanged(this)"></label><label><input type="date" id="prodLogTo" class="finp" onchange="pfChanged(this)"></label></div></div></div></div></div>
+      <div class="ops-title"><span>Журнал виробництва</span><div class="ops-actions"><div class="sx" data-target="prodLog"><input class="sx-inp" type="text" enterkeyhint="search" autocomplete="off" oninput="sxFilter(this)" onkeydown="if(event.key==='Escape')sxClose(this)"><button type="button" class="sx-btn" onclick="sxToggle(this)" title="Пошук" aria-label="Пошук"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div><div class="pf" data-cb="renderProdLog"><button type="button" class="pf-btn" onclick="togglePf(this)" title="Період: весь час" aria-label="Період"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="pf-lbl">Весь час</span></button><div class="pf-pop"><div class="pf-presets"><button type="button" onclick="pfPreset(this,'month')">Цей місяць</button><button type="button" onclick="pfPreset(this,'prev')">Минулий місяць</button><button type="button" onclick="pfPreset(this,'quarter')">Квартал</button><button type="button" onclick="pfPreset(this,'year')">Рік</button><button type="button" onclick="pfPreset(this,'all')">Весь час</button></div><div class="pf-dates"><label><input type="date" id="prodLogFrom" class="finp" onchange="pfChanged(this)"></label><label><input type="date" id="prodLogTo" class="finp" onchange="pfChanged(this)"></label></div></div></div><button type="button" class="sx-dl" onclick="exportJournalPDF('prod')" title="Звіт у PDF за вибраний період" aria-label="PDF"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg></button></div></div>
       <div class="log-wrap" id="prodLog"><div class="log-empty">Записів немає</div></div>
     </div>
     <div class="ops-box">
-      <div class="ops-title"><span>Звіт за період</span><div class="ops-actions"><div class="sx" data-target="prodReport"><input class="sx-inp" type="text" enterkeyhint="search" autocomplete="off" oninput="sxFilter(this)" onkeydown="if(event.key==='Escape')sxClose(this)"><button type="button" class="sx-btn" onclick="sxToggle(this)" title="Пошук" aria-label="Пошук"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div><div class="pf" data-cb="renderProdReport"><button type="button" class="pf-btn" onclick="togglePf(this)" title="Період: весь час" aria-label="Період"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="pf-lbl">Весь час</span></button><div class="pf-pop"><div class="pf-presets"><button type="button" onclick="pfPreset(this,'month')">Цей місяць</button><button type="button" onclick="pfPreset(this,'prev')">Минулий місяць</button><button type="button" onclick="pfPreset(this,'quarter')">Квартал</button><button type="button" onclick="pfPreset(this,'year')">Рік</button><button type="button" onclick="pfPreset(this,'all')">Весь час</button></div><div class="pf-dates"><label><input type="date" id="prodRepFrom" class="finp" onchange="pfChanged(this)"></label><label><input type="date" id="prodRepTo" class="finp" onchange="pfChanged(this)"></label></div></div></div></div></div>
+      <div class="ops-title"><span>Звіт за період</span><div class="ops-actions"><div class="sx" data-target="prodReport"><input class="sx-inp" type="text" enterkeyhint="search" autocomplete="off" oninput="sxFilter(this)" onkeydown="if(event.key==='Escape')sxClose(this)"><button type="button" class="sx-btn" onclick="sxToggle(this)" title="Пошук" aria-label="Пошук"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div><div class="pf" data-cb="renderProdReport"><button type="button" class="pf-btn" onclick="togglePf(this)" title="Період: весь час" aria-label="Період"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="pf-lbl">Весь час</span></button><div class="pf-pop"><div class="pf-presets"><button type="button" onclick="pfPreset(this,'month')">Цей місяць</button><button type="button" onclick="pfPreset(this,'prev')">Минулий місяць</button><button type="button" onclick="pfPreset(this,'quarter')">Квартал</button><button type="button" onclick="pfPreset(this,'year')">Рік</button><button type="button" onclick="pfPreset(this,'all')">Весь час</button></div><div class="pf-dates"><label><input type="date" id="prodRepFrom" class="finp" onchange="pfChanged(this)"></label><label><input type="date" id="prodRepTo" class="finp" onchange="pfChanged(this)"></label></div></div></div><button type="button" class="sx-dl" onclick="exportJournalPDF('rep')" title="Звіт у PDF за вибраний період" aria-label="PDF"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg></button></div></div>
       <div id="prodReport"><div class="log-empty">Оберіть період або натисніть «Показати весь час»</div></div>
     </div>
     <div class="ops-box">
@@ -1744,7 +1749,7 @@ document.documentElement.classList.add('locked', 'decoy');
       <button class="full-action-btn" onclick="flashSave(this, confirmShipment, 'shipments', 'Відвантаження збережено')">✓ Підтвердити відвантаження</button>
     </div>
     <div class="ops-box">
-      <div class="ops-title"><span>Журнал відвантажень</span><div class="ops-actions"><div class="sx" data-target="shipLog"><input class="sx-inp" type="text" enterkeyhint="search" autocomplete="off" oninput="sxFilter(this)" onkeydown="if(event.key==='Escape')sxClose(this)"><button type="button" class="sx-btn" onclick="sxToggle(this)" title="Пошук" aria-label="Пошук"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div><div class="pf" data-cb="renderShipLog"><button type="button" class="pf-btn" onclick="togglePf(this)" title="Період: весь час" aria-label="Період"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="pf-lbl">Весь час</span></button><div class="pf-pop"><div class="pf-presets"><button type="button" onclick="pfPreset(this,'month')">Цей місяць</button><button type="button" onclick="pfPreset(this,'prev')">Минулий місяць</button><button type="button" onclick="pfPreset(this,'quarter')">Квартал</button><button type="button" onclick="pfPreset(this,'year')">Рік</button><button type="button" onclick="pfPreset(this,'all')">Весь час</button></div><div class="pf-dates"><label><input type="date" id="shipLogFrom" class="finp" onchange="pfChanged(this)"></label><label><input type="date" id="shipLogTo" class="finp" onchange="pfChanged(this)"></label></div></div></div></div></div>
+      <div class="ops-title"><span>Журнал відвантажень</span><div class="ops-actions"><div class="sx" data-target="shipLog"><input class="sx-inp" type="text" enterkeyhint="search" autocomplete="off" oninput="sxFilter(this)" onkeydown="if(event.key==='Escape')sxClose(this)"><button type="button" class="sx-btn" onclick="sxToggle(this)" title="Пошук" aria-label="Пошук"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div><div class="pf" data-cb="renderShipLog"><button type="button" class="pf-btn" onclick="togglePf(this)" title="Період: весь час" aria-label="Період"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="pf-lbl">Весь час</span></button><div class="pf-pop"><div class="pf-presets"><button type="button" onclick="pfPreset(this,'month')">Цей місяць</button><button type="button" onclick="pfPreset(this,'prev')">Минулий місяць</button><button type="button" onclick="pfPreset(this,'quarter')">Квартал</button><button type="button" onclick="pfPreset(this,'year')">Рік</button><button type="button" onclick="pfPreset(this,'all')">Весь час</button></div><div class="pf-dates"><label><input type="date" id="shipLogFrom" class="finp" onchange="pfChanged(this)"></label><label><input type="date" id="shipLogTo" class="finp" onchange="pfChanged(this)"></label></div></div></div><button type="button" class="sx-dl" onclick="exportJournalPDF('ship')" title="Звіт у PDF за вибраний період" aria-label="PDF"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg></button></div></div>
       <div class="log-wrap" id="shipLog"><div class="log-empty">Записів немає</div></div>
     </div>
     </div>
@@ -1831,7 +1836,7 @@ document.documentElement.classList.add('locked', 'decoy');
         <button class="full-action-btn" onclick="flashSave(this, confirmReceipt, 'receipts', 'Прихід збережено')">✓ Зберегти прихід</button>
       </div>
       <div class="ops-box">
-        <div class="ops-title"><span>Журнал приходів</span><div class="ops-actions"><div class="sx" data-target="receiptLog"><input class="sx-inp" type="text" enterkeyhint="search" autocomplete="off" oninput="sxFilter(this)" onkeydown="if(event.key==='Escape')sxClose(this)"><button type="button" class="sx-btn" onclick="sxToggle(this)" title="Пошук" aria-label="Пошук"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div><div class="pf" data-cb="renderReceiptLog"><button type="button" class="pf-btn" onclick="togglePf(this)" title="Період: весь час" aria-label="Період"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="pf-lbl">Весь час</span></button><div class="pf-pop"><div class="pf-presets"><button type="button" onclick="pfPreset(this,'month')">Цей місяць</button><button type="button" onclick="pfPreset(this,'prev')">Минулий місяць</button><button type="button" onclick="pfPreset(this,'quarter')">Квартал</button><button type="button" onclick="pfPreset(this,'year')">Рік</button><button type="button" onclick="pfPreset(this,'all')">Весь час</button></div><div class="pf-dates"><label><input type="date" id="receiptLogFrom" class="finp" onchange="pfChanged(this)"></label><label><input type="date" id="receiptLogTo" class="finp" onchange="pfChanged(this)"></label></div></div></div></div></div>
+        <div class="ops-title"><span>Журнал приходів</span><div class="ops-actions"><div class="sx" data-target="receiptLog"><input class="sx-inp" type="text" enterkeyhint="search" autocomplete="off" oninput="sxFilter(this)" onkeydown="if(event.key==='Escape')sxClose(this)"><button type="button" class="sx-btn" onclick="sxToggle(this)" title="Пошук" aria-label="Пошук"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div><div class="pf" data-cb="renderReceiptLog"><button type="button" class="pf-btn" onclick="togglePf(this)" title="Період: весь час" aria-label="Період"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="pf-lbl">Весь час</span></button><div class="pf-pop"><div class="pf-presets"><button type="button" onclick="pfPreset(this,'month')">Цей місяць</button><button type="button" onclick="pfPreset(this,'prev')">Минулий місяць</button><button type="button" onclick="pfPreset(this,'quarter')">Квартал</button><button type="button" onclick="pfPreset(this,'year')">Рік</button><button type="button" onclick="pfPreset(this,'all')">Весь час</button></div><div class="pf-dates"><label><input type="date" id="receiptLogFrom" class="finp" onchange="pfChanged(this)"></label><label><input type="date" id="receiptLogTo" class="finp" onchange="pfChanged(this)"></label></div></div></div><button type="button" class="sx-dl" onclick="exportJournalPDF('rec')" title="Звіт у PDF за вибраний період" aria-label="PDF"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg></button></div></div>
         <div class="log-wrap" id="receiptLog"><div class="log-empty">Приходів ще не було</div></div>
       </div>
     </div>
@@ -1859,7 +1864,7 @@ document.documentElement.classList.add('locked', 'decoy');
         <button class="full-action-btn" onclick="flashSave(this, confirmWriteoff, 'writeoffs', 'Списання збережено')">✓ Підтвердити списання</button>
       </div>
       <div class="ops-box">
-        <div class="ops-title"><span>Журнал списань</span><div class="ops-actions"><div class="sx" data-target="writeoffLog"><input class="sx-inp" type="text" enterkeyhint="search" autocomplete="off" oninput="sxFilter(this)" onkeydown="if(event.key==='Escape')sxClose(this)"><button type="button" class="sx-btn" onclick="sxToggle(this)" title="Пошук" aria-label="Пошук"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div><div class="pf" data-cb="renderWriteoffLog"><button type="button" class="pf-btn" onclick="togglePf(this)" title="Період: весь час" aria-label="Період"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="pf-lbl">Весь час</span></button><div class="pf-pop"><div class="pf-presets"><button type="button" onclick="pfPreset(this,'month')">Цей місяць</button><button type="button" onclick="pfPreset(this,'prev')">Минулий місяць</button><button type="button" onclick="pfPreset(this,'quarter')">Квартал</button><button type="button" onclick="pfPreset(this,'year')">Рік</button><button type="button" onclick="pfPreset(this,'all')">Весь час</button></div><div class="pf-dates"><label><input type="date" id="writeoffLogFrom" class="finp" onchange="pfChanged(this)"></label><label><input type="date" id="writeoffLogTo" class="finp" onchange="pfChanged(this)"></label></div></div></div></div></div>
+        <div class="ops-title"><span>Журнал списань</span><div class="ops-actions"><div class="sx" data-target="writeoffLog"><input class="sx-inp" type="text" enterkeyhint="search" autocomplete="off" oninput="sxFilter(this)" onkeydown="if(event.key==='Escape')sxClose(this)"><button type="button" class="sx-btn" onclick="sxToggle(this)" title="Пошук" aria-label="Пошук"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div><div class="pf" data-cb="renderWriteoffLog"><button type="button" class="pf-btn" onclick="togglePf(this)" title="Період: весь час" aria-label="Період"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="pf-lbl">Весь час</span></button><div class="pf-pop"><div class="pf-presets"><button type="button" onclick="pfPreset(this,'month')">Цей місяць</button><button type="button" onclick="pfPreset(this,'prev')">Минулий місяць</button><button type="button" onclick="pfPreset(this,'quarter')">Квартал</button><button type="button" onclick="pfPreset(this,'year')">Рік</button><button type="button" onclick="pfPreset(this,'all')">Весь час</button></div><div class="pf-dates"><label><input type="date" id="writeoffLogFrom" class="finp" onchange="pfChanged(this)"></label><label><input type="date" id="writeoffLogTo" class="finp" onchange="pfChanged(this)"></label></div></div></div><button type="button" class="sx-dl" onclick="exportJournalPDF('wo')" title="Звіт у PDF за вибраний період" aria-label="PDF"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg></button></div></div>
         <div class="log-wrap" id="writeoffLog"><div class="log-empty">Списань ще не проводилось</div></div>
       </div>
     </div>
@@ -4488,6 +4493,67 @@ function openRecipeInfo(rid) {
   draw();
 }
 // PDF-звіт по продукту за вибраний період
+// ── PDF-звіти журналів за вибраний період ──
+async function exportJournalPDF(kind) {
+  const cfg = {
+    prod: ['prodLogFrom', 'prodLogTo', 'Журнал виробництва'],
+    rep:  ['prodRepFrom', 'prodRepTo', 'Звіт виробництва'],
+    ship: ['shipLogFrom', 'shipLogTo', 'Журнал відвантажень'],
+    rec:  ['receiptLogFrom', 'receiptLogTo', 'Журнал приходів'],
+    wo:   ['writeoffLogFrom', 'writeoffLogTo', 'Журнал списань'],
+  }[kind];
+  const fv = gn(cfg[0])?.value, tv = gn(cfg[1])?.value;
+  const from = fv ? new Date(fv + 'T00:00:00') : null, to = tv ? new Date(tv + 'T23:59:59') : null;
+  const inR = d => { d = new Date(d); return (!from || d >= from) && (!to || d <= to); };
+  const dd = x => new Date(x).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const label = fv || tv ? `${fv ? dd(fv + 'T12:00:00') : '…'} – ${tv ? dd(tv + 'T12:00:00') : dd(new Date())}` : 'Весь час';
+  const m = x => Math.round(x || 0).toLocaleString('uk-UA') + ' грн';
+  const nm = x => escHtml(String(x || '').replace(/^(TK|ТК)\s+/i, ''));
+  const byDate = (a, b) => a.date.localeCompare(b.date);
+  const L = 'style="text-align:left"';
+  let head = '', rows = [], total = '', summary = [];
+  if (kind === 'prod') {
+    const l = DB.productions.filter(p => inR(p.date)).sort(byDate);
+    head = `<th style="text-align:left;width:90px">Дата</th><th ${L}>Продукт</th><th>Кількість</th><th>Собівартість</th>`;
+    rows = l.map(p => `<td ${L}>${dd(p.date)}</td><td ${L}>${nm(p.recipeName)}${p.released === false ? ' <span class="muted">(на витримці)</span>' : ''}</td><td>${kgFmt(p.totalKg)}</td><td>${m(prodCostOf(p))}</td>`);
+    total = `<td ${L}><b>Всього</b></td><td ${L}>${l.length} парт.</td><td><b>${kgFmt(l.reduce((a, p) => a + p.totalKg, 0))}</b></td><td><b>${m(l.reduce((a, p) => a + prodCostOf(p), 0))}</b></td>`;
+  } else if (kind === 'rep') {
+    const st = {};
+    DB.productions.filter(p => inR(p.date)).forEach(p => { const o = st[p.recipeId] ||= { n: p.recipeName, c: 0, kg: 0, cost: 0 }; o.c++; o.kg += p.totalKg; o.cost += prodCostOf(p); });
+    const l = Object.values(st).sort((a, b) => b.kg - a.kg);
+    head = `<th ${L}>Продукт</th><th>Партій</th><th>Вироблено</th><th>Собівартість</th>`;
+    rows = l.map(o => `<td ${L}>${nm(o.n)}</td><td>${o.c}</td><td>${kgFmt(o.kg)}</td><td>${m(o.cost)}</td>`);
+    total = `<td ${L}><b>Всього</b></td><td><b>${l.reduce((a, o) => a + o.c, 0)}</b></td><td><b>${kgFmt(l.reduce((a, o) => a + o.kg, 0))}</b></td><td><b>${m(l.reduce((a, o) => a + o.cost, 0))}</b></td>`;
+  } else if (kind === 'ship') {
+    const l = DB.shipments.filter(x => inR(x.date)).sort(byDate);
+    head = `<th style="text-align:left;width:90px">Дата</th><th ${L}>Продукт</th><th ${L}>Клієнт</th><th>Кількість</th><th>Сума</th>`;
+    rows = l.map(x => `<td ${L}>${dd(x.date)}</td><td ${L}>${nm(x.recipeName)}</td><td ${L}>${escHtml(x.client || '–')}</td><td>${kgFmt(x.amountKg)}</td><td>${x.pricePerKg ? m(x.totalSum) : '–'}</td>`);
+    const rev = l.reduce((a, x) => a + (x.totalSum || 0), 0), cogs = l.reduce((a, x) => a + shipCostOf(x), 0);
+    total = `<td ${L}><b>Всього</b></td><td ${L}>${l.length} відв.</td><td></td><td><b>${kgFmt(l.reduce((a, x) => a + x.amountKg, 0))}</b></td><td><b>${m(rev)}</b></td>`;
+    const cl = {}; l.forEach(x => { const c = x.client || 'Без клієнта'; cl[c] = (cl[c] || 0) + x.amountKg; });
+    summary.push(`<div class="bl-sec"><h2>Фінанси</h2><table><tbody><tr><td>Виручка</td><td>${m(rev)}</td></tr><tr><td>Собівартість відвантаженого</td><td>${m(cogs)}</td></tr><tr><td><b>Валовий прибуток</b></td><td><b>${m(rev - cogs)}</b></td></tr></tbody></table></div>`);
+    if (Object.keys(cl).length) summary.push(`<div class="bl-sec"><h2>Клієнти</h2><table><thead><tr><th ${L}>Клієнт</th><th>Кількість</th></tr></thead><tbody>${Object.entries(cl).sort((a, b) => b[1] - a[1]).map(([c, q]) => `<tr><td ${L}>${escHtml(c)}</td><td>${kgFmt(q)}</td></tr>`).join('')}</tbody></table></div>`);
+  } else if (kind === 'rec') {
+    const l = (DB.receipts || []).filter(x => inR(x.date)).sort(byDate);
+    head = `<th style="text-align:left;width:90px">Дата</th><th ${L}>Позиція</th><th>Кількість</th><th>Ціна</th><th>Сума</th>`;
+    rows = l.map(x => `<td ${L}>${dd(x.date)}</td><td ${L}>${escHtml(x.itemName)}</td><td>${(+x.qty).toLocaleString('uk-UA')} ${x.unit || ''}</td><td>${x.price ? x.price.toLocaleString('uk-UA') + ' грн' : '–'}</td><td>${x.price ? m(x.price * (x.unit === 'г' ? x.qty / 1000 : x.qty)) : '–'}</td>`);
+    total = `<td ${L}><b>Всього</b></td><td ${L}>${l.length} зап.</td><td></td><td></td><td><b>${m(l.reduce((a, x) => a + (x.price ? x.price * (x.unit === 'г' ? x.qty / 1000 : x.qty) : 0), 0))}</b></td>`;
+  } else if (kind === 'wo') {
+    const l = (DB.writeoffs || []).filter(x => inR(x.date)).sort(byDate);
+    const un = k => { try { return (String(k).startsWith('fg_') ? 'кг' : (invItemInfo(k)?.unit || 'кг')); } catch { return 'кг'; } };
+    const val = x => (x.costPerKg || 0) * (un(x.key) === 'г' ? x.qty / 1000 : x.qty);
+    head = `<th style="text-align:left;width:90px">Дата</th><th ${L}>Позиція</th><th ${L}>Причина</th><th>Кількість</th><th>Вартість</th>`;
+    rows = l.map(x => `<td ${L}>${dd(x.date)}</td><td ${L}>${escHtml(x.itemName)}</td><td ${L}>${escHtml(x.reason || '–')}</td><td>${(+x.qty).toLocaleString('uk-UA')} ${un(x.key)}</td><td>${x.costPerKg ? m(val(x)) : '–'}</td>`);
+    total = `<td ${L}><b>Всього</b></td><td ${L}>${l.length} зап.</td><td></td><td></td><td><b>${m(l.reduce((a, x) => a + val(x), 0))}</b></td>`;
+  }
+  const blocks = [
+    `<header><h1>${cfg[2]}</h1><div class="meta">${escHtml(label)} · сформовано ${dd(new Date())}</div></header>`,
+    rows.length ? `<div class="bl-sec"><table><thead><tr>${head}</tr></thead><tbody>${rows.map(r => `<tr>${r}</tr>`).join('')}<tr class="tot">${total}</tr></tbody></table></div>` : '<p class="muted">Записів за період немає</p>',
+    ...(rows.length ? summary : []),
+  ];
+  await blocksToPdf({ blocks, filename: `${cfg[2]} – ${label}.pdf`.replace(/\s*–\s*/g, ' – ').replace(/[\\/:*?"<>|]/g, '.') });
+}
+
 async function exportRecipeInfoPDF(rid, per) {
   const d = riData(rid, per);
   const kg = x => kgFmt(x || 0), m = x => Math.round(x || 0).toLocaleString('uk-UA') + ' грн';
@@ -7300,9 +7366,11 @@ function populateAuditGrid() {
     g.items.forEach(item => {
       const qty = item.fg ? (DB.finishedGoods[item.key.slice(3)] || 0) : (DB.inventory[item.key] || 0);
       const safeId = item.key.replace(/[^a-z0-9]/gi,'_');
-      html += `<div class="inv-row inv-row3" data-label="${item.name.toLowerCase()}">
+      const fq = item.unit==='г' ? (+qty.toFixed(0)).toLocaleString('uk-UA') : (+qty.toFixed(3)).toLocaleString('uk-UA', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+      html += `<div class="inv-row aud-row" data-label="${item.name.toLowerCase()}">
         <div class="inv-label">${item.name}</div>
-        <input type="number" id="aud_${safeId}" data-key="${escHtml(item.key)}" class="finp aud-inp" value="${item.unit==='г' ? qty.toFixed(0) : qty.toFixed(3)}" min="0" step="${item.unit==='г' ? '1' : '0.001'}" style="text-align:right;padding:4px 8px;height:30px;font-size:13px">
+        <div class="aud-sys" title="Залишок за обліком">${fq}</div>
+        <input type="number" inputmode="decimal" id="aud_${safeId}" data-key="${escHtml(item.key)}" class="finp aud-inp" value="" placeholder="0" min="0" step="${item.unit==='г' ? '1' : '0.001'}" style="padding:4px 8px;height:30px;font-size:13px">
         <div style="font-size:12px;color:var(--text2)">${item.unit}</div>
       </div>`;
     });
@@ -7478,17 +7546,22 @@ async function deleteWriteoff(id) {
 
 // Поле інвентаризації за ключем позиції (id з кирилиці могли збігатися)
 function audInput(key) { return [...document.querySelectorAll('#auditGrid .aud-inp')].find(i => i.dataset.key === key) || null; }
-function confirmAudit() {
+async function confirmAudit() {
+  const inps = [...document.querySelectorAll('#auditGrid .aud-inp')];
+  const filled = inps.filter(i => i.value.trim() !== '');
+  if (!filled.length) { showToast('Внесіть фактичні залишки'); return; }
+  const empty = inps.length - filled.length;
+  if (empty && !await uiConfirm(`Заповнено ${filled.length} з ${inps.length} позицій.\nДля незаповнених (${empty}) залишаться облікові значення.\n\nПровести інвентаризацію?`)) return;
   const beforeAudit = JSON.parse(JSON.stringify(DB.inventory));
   const beforeFG = JSON.parse(JSON.stringify(DB.finishedGoods || {}));
   // готова продукція: фактичні залишки з блоку «Готова продукція»
   DB.recipes.forEach(r => {
     const el = audInput('fg_' + r.id);
-    if (el) DB.finishedGoods[r.id] = Math.max(0, parseFloat(el.value) || 0);
+    if (el && el.value.trim() !== '') DB.finishedGoods[r.id] = Math.max(0, parseFloat(el.value) || 0);
   });
   getAllInvItems().forEach(item => {
     const el = audInput(item.key);
-    if (el) DB.inventory[item.key] = Math.max(0, parseFloat(el.value) || 0);
+    if (el && el.value.trim() !== '') DB.inventory[item.key] = Math.max(0, parseFloat(el.value) || 0);
   });
   DB.auditLog.push({
     id: 'a_' + Date.now(),
