@@ -7802,7 +7802,7 @@ function renderProdLog() {
   filtered.forEach(p => { const o = st[p.recipeId] ||= { n: p.recipeName, c: 0, kg: 0, cost: 0 }; const c = prodCostOf(p); o.c++; o.kg += p.totalKg; o.cost += c; tKg += p.totalKg; tCost += c; });
   const stl = Object.values(st).sort((a, b) => b.kg - a.kg);
   const head = `<div class="inv-subtotal pl-sum"><span class="ist">Партій <b>${filtered.length}</b></span><span class="ist">Вироблено <b>${kgFmt(tKg)}</b></span><span class="ist">Собівартість <b>${Math.round(tCost).toLocaleString('uk-UA')} грн</b></span></div>`
-    + (stl.length > 1 ? `<table class="rep-table pl-by"><thead><tr><th>Продукт</th><th>Партій</th><th>Вироблено</th><th>Собівартість</th></tr></thead><tbody>${stl.map(o => `<tr><td>${o.n.replace(/^(TK|ТК)\s+/i, '')}</td><td>${o.c}</td><td>${kgFmt(o.kg)}</td><td>${Math.round(o.cost).toLocaleString('uk-UA')} грн</td></tr>`).join('')}</tbody></table>` : '');
+;
   el.innerHTML = head + filtered.slice(0, 60).map(p => {
     const date = new Date(p.date).toLocaleDateString('uk-UA',{day:'2-digit',month:'2-digit'});
     const name = p.recipeName.replace(/^(TK|ТК)\s+/i,'');
