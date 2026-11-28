@@ -1422,6 +1422,7 @@ html:has(.ui-dlg-wrap),html:has(.ui-dlg-wrap) body{overflow:hidden!important;ove
 #prodLog .pl-by{margin:0 0 12px;}
 #prodLog .pl-by th,#prodLog .pl-by td{text-align:center;}
 #prodLog .pl-by th:first-child,#prodLog .pl-by td:first-child{text-align:left;}
+#auditGrid .aud-aging{font-size:11.5px;color:#A07A2C;margin-top:2px;}
 </style>
 <script>
 // ── Вхід за паролем ──
@@ -7369,11 +7370,13 @@ function populateAuditGrid() {
     g.items.forEach(item => {
       const qty = item.fg ? (DB.finishedGoods[item.key.slice(3)] || 0) : (DB.inventory[item.key] || 0);
       const safeId = item.key.replace(/[^a-z0-9]/gi,'_');
-      const fq = item.unit==='г' ? (+qty.toFixed(0)).toLocaleString('uk-UA') : (+qty.toFixed(3)).toLocaleString('uk-UA', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+      const agKg = item.fg ? agingBatches(item.key.slice(3)).reduce((a, p) => a + (p.totalKg || 0), 0) : 0;
+      const sysQ = qty + agKg;
+      const fq = item.unit==='г' ? (+sysQ.toFixed(0)).toLocaleString('uk-UA') : (+sysQ.toFixed(3)).toLocaleString('uk-UA', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
       html += `<div class="inv-row aud-row" data-label="${item.name.toLowerCase()}">
-        <div class="inv-label">${item.name}</div>
+        <div class="inv-label">${item.name}${agKg > 0 ? `<div class="aud-aging">враховано ${kgFmt(agKg)} на витримці – рахуйте разом з нею</div>` : ''}</div>
         <div class="aud-sys" title="Залишок за обліком">${fq}</div>
-        <input type="number" inputmode="decimal" id="aud_${safeId}" data-key="${escHtml(item.key)}" class="finp aud-inp" value="" placeholder="0" min="0" step="${item.unit==='г' ? '1' : '0.001'}" style="padding:4px 8px;height:30px;font-size:13px">
+        <input type="number" inputmode="decimal" id="aud_${safeId}" data-key="${escHtml(item.key)}" data-aging="${agKg}" class="finp aud-inp" value="" placeholder="0" min="0" step="${item.unit==='г' ? '1' : '0.001'}" style="padding:4px 8px;height:30px;font-size:13px">
         <div style="font-size:12px;color:var(--text2)">${item.unit}</div>
       </div>`;
     });
@@ -7554,13 +7557,15 @@ async function confirmAudit() {
   const filled = inps.filter(i => i.value.trim() !== '');
   if (!filled.length) { showToast('Внесіть фактичні залишки'); return; }
   const empty = inps.length - filled.length;
+  const low = filled.filter(i => +i.dataset.aging > 0 && (parseFloat(i.value) || 0) < +i.dataset.aging - 5e-4);
+  if (low.length && !await uiConfirm(`У ${low.length} поз. фактично менше, ніж стоїть на витримці.\nГотовий залишок стане 0, партії на витримці не зміняться.\n\nПродовжити?`)) return;
   if (empty && !await uiConfirm(`Заповнено ${filled.length} з ${inps.length} позицій.\nДля незаповнених (${empty}) залишаться облікові значення.\n\nПровести інвентаризацію?`)) return;
   const beforeAudit = JSON.parse(JSON.stringify(DB.inventory));
   const beforeFG = JSON.parse(JSON.stringify(DB.finishedGoods || {}));
   // готова продукція: фактичні залишки з блоку «Готова продукція»
   DB.recipes.forEach(r => {
     const el = audInput('fg_' + r.id);
-    if (el && el.value.trim() !== '') DB.finishedGoods[r.id] = Math.max(0, parseFloat(el.value) || 0);
+    if (el && el.value.trim() !== '') DB.finishedGoods[r.id] = Math.max(0, (parseFloat(el.value) || 0) - (parseFloat(el.dataset.aging) || 0));
   });
   getAllInvItems().forEach(item => {
     const el = audInput(item.key);
