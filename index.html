@@ -1462,10 +1462,22 @@ html,body{max-width:100%;overflow-x:hidden;overflow-x:clip;-webkit-text-size-adj
   html:not(.locked):not(.decoy) body{zoom:.92;min-height:calc(100vh / .92);}
 }
 @media (max-width:640px),(pointer:coarse){.dc-foot{bottom:calc(30px + env(safe-area-inset-bottom));}}
+/* Мобільна версія: пошук в «Асортименті» і «Звітах» – кругла кнопка, як у «Складських залишках» */
 @media (max-width:640px){
-  #hdrRecipeActions.rec-toolbar{align-items:center;}
-  #hdrRecipeActions .rec-search{flex:1 1 0!important;min-width:0;margin-right:50px;}
-  #hdrRecipeActions .rec-search .mini-search{height:33px!important;min-height:33px!important;}
+  #hdrReportActions.rep-toolbar,#hdrRecipeActions.rec-toolbar{justify-content:flex-end;align-items:center;gap:10px;}
+  #repPosPick{flex:0 0 44px!important;width:44px!important;max-width:44px!important;min-width:44px!important;margin-left:auto!important;}
+  #repPosPick .ss,#repPosPick .ss-btn{width:44px!important;min-width:44px!important;}
+  #repPosPick .ss-btn{height:44px!important;min-height:44px!important;padding:0!important;border-radius:50%!important;font-size:0!important;color:transparent!important;background-color:#fff!important;border:0!important;box-shadow:inset 0 0 0 1px rgba(60,60,67,.13)!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231C1C1E' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")!important;background-position:center!important;background-size:16px 16px!important;}
+  #repPosPick:not(.empty) .ss-btn{box-shadow:inset 0 0 0 1.5px #1C1C1E!important;}
+  #repPosPick .ss-btn::after,#repPosPick .ss-btn::before{display:none!important;}
+  #hdrRecipeActions .rec-search{flex:0 1 auto!important;width:auto!important;margin-left:auto!important;min-width:0;}
+  #hdrRecipeActions .rec-search .mini-search{width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;gap:0;justify-content:center;border:0!important;border-radius:999px;background:#fff!important;box-shadow:inset 0 0 0 1px rgba(60,60,67,.13)!important;color:var(--text1);transition:width .25s ease;overflow:hidden;cursor:pointer;flex-direction:row-reverse;}
+  #hdrRecipeActions .rec-search .mini-search svg{flex:0 0 44px;width:16px;height:16px;}
+  #hdrRecipeActions .rec-search .mini-search input{width:0!important;min-width:0!important;flex:1 1 auto;padding:0!important;border:0!important;background:transparent!important;font-size:16px;}
+  #hdrRecipeActions .rec-search.open{flex:1 1 auto!important;}
+  #hdrRecipeActions .rec-search.open .mini-search{width:100%!important;justify-content:flex-start;cursor:text;}
+  #hdrRecipeActions .rec-search.open .mini-search input{padding-left:16px!important;}
+  #hdrRecipeActions .rec-search.has-q .mini-search{box-shadow:inset 0 0 0 1.5px #1C1C1E!important;}
 }
 </style>
 <script>
@@ -8895,6 +8907,25 @@ document.addEventListener('touchmove', e => {
   const sc = e.target.closest('#riBody, .ui-dlg');
   if (!sc || (sc.scrollHeight <= sc.clientHeight + 1 && !e.target.closest('#riBody'))) e.preventDefault();
 }, { passive: false });
+</script>
+<script>
+// Мобільний пошук в «Асортименті»: кругла кнопка, що розгортається в поле
+(function () {
+  const mob = () => window.matchMedia('(max-width:640px)').matches;
+  document.addEventListener('click', e => {
+    const box = e.target.closest && e.target.closest('#hdrRecipeActions .rec-search');
+    if (!box || !mob() || box.classList.contains('open')) return;
+    e.preventDefault();
+    box.classList.add('open');
+    setTimeout(() => box.querySelector('input')?.focus(), 30);
+  });
+  document.addEventListener('focusout', e => {
+    const box = e.target.closest && e.target.closest('#hdrRecipeActions .rec-search');
+    if (!box) return;
+    setTimeout(() => { const i = box.querySelector('input'); box.classList.toggle('has-q', !!i.value.trim()); if (!i.value.trim() && document.activeElement !== i) box.classList.remove('open'); }, 120);
+  });
+  document.addEventListener('input', e => { const box = e.target.closest && e.target.closest('#hdrRecipeActions .rec-search'); if (box) box.classList.toggle('has-q', !!e.target.value.trim()); });
+})();
 </script>
 </body>
 </html>
