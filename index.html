@@ -1450,6 +1450,7 @@ html:has(.ui-dlg-wrap),html:has(.ui-dlg-wrap) body{overflow:hidden!important;ove
 .top-pos th:first-child{width:40%;}
 .top-pos th:nth-child(2),.top-pos td:nth-child(2),.top-pos th:nth-child(3),.top-pos td:nth-child(3){text-align:center!important;}
 @media (max-width:640px){.top-pos th:first-child{width:52%!important;}}
+.ss-btn.ss-ph{color:var(--text3)!important;}
 </style>
 <script>
 // ── Вхід за паролем ──
@@ -5238,6 +5239,7 @@ function enhanceSelect(sel) {
     const o = sel.options[_selIdxDesc.get.call(sel)];
     const t = o ? o.textContent : '–';
     if (btn.textContent !== t) btn.textContent = t;
+    btn.classList.toggle('ss-ph', !!(o && o.hidden && !o.value));
     if (btn.disabled !== sel.disabled) btn.disabled = sel.disabled;
   };
   sel._ssRefresh = refresh;
@@ -5314,6 +5316,7 @@ function ssRender() {
   let html = '';
   const optHtml = (o, i) => {
     const t = o.textContent;
+    if (o.hidden) return '';
     if (q && !t.toLowerCase().includes(q)) return '';
     if (o.disabled) return `<div class="ss-opt dis">${escHtml(t)}</div>`;
     visible.push(i);
@@ -7207,9 +7210,9 @@ function populateReceiptSelect() {
   const items = getAllInvItems();
   const sel = gn('receiptItem');
   if (!sel) return;
-  sel.innerHTML = `<option value="__new__" data-unit="кг">+ Нова позиція…</option>` +
+  sel.innerHTML = `<option value="" hidden>Оберіть позицію…</option><option value="__new__" data-unit="кг">+ Нова позиція…</option>` +
     items.map(it => `<option value="${it.key}" data-unit="${it.unit}">${it.name} (${it.unit})</option>`).join('');
-  sel.selectedIndex = 1;
+  sel.selectedIndex = 0;
   if (gn('receiptQty')) gn('receiptQty').value = '';
   if (gn('receiptPrice')) gn('receiptPrice').value = '';
   onReceiptItemChange();
@@ -7226,6 +7229,12 @@ function onReceiptItemChange() {
   if (!sel) return;
   const opt = sel.options[sel.selectedIndex];
   if (!opt) return;
+  if (!opt.value) {
+    const box = gn('receiptNewBox'); if (box) box.style.display = 'none';
+    const pr = gn('receiptPrice'); if (pr) { pr.disabled = false; pr.value = ''; pr.placeholder = 'Ціна за кг'; }
+    const cpEl = gn('receiptCurrentPrice'); if (cpEl) cpEl.textContent = '';
+    return;
+  }
   const isNew = opt.value === '__new__';
   const box = gn('receiptNewBox'); if (box) box.style.display = isNew ? '' : 'none';
   if (isNew) {
@@ -7321,7 +7330,8 @@ function createItemFromReceipt() {
 function confirmReceipt() {
   const sel = gn('receiptItem');
   const qty = parseFloat(gn('receiptQty')?.value);
-  if (!sel || !qty || qty <= 0) { showToast('Вкажіть кількість'); return; }
+  if (!sel || !sel.value) { showToast('Оберіть позицію'); return; }
+  if (!qty || qty <= 0) { showToast('Вкажіть кількість'); return; }
   let key = sel.value;
   const opt = sel.options[sel.selectedIndex];
   let itemName = opt ? opt.text.replace(/\s*\(.*\)$/, '') : key;
@@ -7513,8 +7523,9 @@ function populateWriteoffSelect() {
   const sel = gn('writeoffItem');
   if (!sel) return;
   const fg = [...DB.recipes].sort((a, b) => a.name.localeCompare(b.name, 'uk'));
-  sel.innerHTML = `<optgroup label="Склад">${items.map(it => `<option value="${it.key}" data-unit="${it.unit}">${it.name} (${it.unit})</option>`).join('')}</optgroup>`
+  sel.innerHTML = `<option value="" hidden>Оберіть позицію…</option><optgroup label="Склад">${items.map(it => `<option value="${it.key}" data-unit="${it.unit}">${it.name} (${it.unit})</option>`).join('')}</optgroup>`
     + (fg.length ? `<optgroup label="Готова продукція">${fg.map(r => `<option value="fg_${r.id}" data-unit="кг">${escHtml(r.name)} (кг)</option>`).join('')}</optgroup>` : '');
+  sel.selectedIndex = 0;
   if (gn('writeoffQty')) gn('writeoffQty').value = '';
   if (gn('writeoffReason')) gn('writeoffReason').value = '';
 }
@@ -7524,7 +7535,8 @@ function confirmWriteoff() {
   const qty = parseFloat(gn('writeoffQty')?.value);
   const reason = (gn('writeoffReason')?.value || '').trim();
   const dateVal = gn('writeoffDate')?.value;
-  if (!sel || !qty || qty <= 0) { showToast('Вкажіть позицію та кількість'); return; }
+  if (!sel || !sel.value) { showToast('Оберіть позицію'); return; }
+  if (!qty || qty <= 0) { showToast('Вкажіть кількість'); return; }
   if (!reason) { showToast('Вкажіть причину списання'); return; }
   const key = sel.value;
   const opt = sel.options[sel.selectedIndex];
@@ -7709,12 +7721,11 @@ async function confirmAudit() {
 function populateProdSelect() {
   const sel = gn('prodRecipe');
   if (!sel) return;
-  const prev = sel.value;
-  sel.innerHTML = [...DB.recipes]
+  sel.innerHTML = '<option value="" hidden>Оберіть продукт…</option>' + [...DB.recipes]
     .sort((a,b) => a.name.localeCompare(b.name,'uk'))
     .map(r => `<option value="${r.id}">${r.name.replace(/^(TK|ТК)\s+/i,'')}</option>`)
     .join('');
-  if (prev && DB.recipes.some(r => r.id === prev)) sel.value = prev;
+  sel.selectedIndex = 0;
   prodAgingFromRecipe();
 }
 
@@ -8120,15 +8131,14 @@ function renderSemiLog() {
 function populateShipSelect() {
   const sel = gn('shipRecipe');
   if (!sel) return;
-  const prev = sel.value;
-  sel.innerHTML = [...DB.recipes]
+  sel.innerHTML = '<option value="" hidden>Оберіть продукт…</option>' + [...DB.recipes]
     .sort((a,b) => a.name.localeCompare(b.name,'uk'))
     .map(r => {
       const kg = DB.finishedGoods[r.id] || 0;
       const name = r.name.replace(/^(TK|ТК)\s+/i,'');
       return `<option value="${r.id}">${name} (${kgFmt(kg)})</option>`;
     }).join('');
-  if (prev && DB.recipes.some(r => r.id === prev)) sel.value = prev;
+  sel.selectedIndex = 0;
 }
 
 // Підставляє ціну продажу з картки рецепту
@@ -8175,7 +8185,8 @@ async function confirmShipment() {
   const kg = parseFloat(gn('shipKg')?.value) || 0;
   const price = parseFloat(gn('shipPrice')?.value) || 0;
   const client = (gn('shipClient')?.value || '').trim();
-  if (!sel || !kg) { showToast('Вкажіть позицію та кількість'); return; }
+  if (!sel || !sel.value) { showToast('Оберіть продукт'); return; }
+  if (!kg) { showToast('Вкажіть кількість'); return; }
   const recipe = DB.recipes.find(r => r.id === sel.value);
   if (!recipe) return;
   const available = DB.finishedGoods[recipe.id] || 0;
