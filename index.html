@@ -5856,20 +5856,28 @@ function reportStock() {
       return { ...g, items, value: items.reduce((t, i) => t + i.value, 0) };
     }).filter(g => g.items.length);
   }
-  const total = groups.reduce((t, g) => t + g.value, 0);
+  const AG = 'Продукція на витримці';
+  const total = groups.filter(g => g.group !== AG).reduce((t, g) => t + g.value, 0);
   const low = [];
   st.groups.forEach(g => g.items.forEach(i => { if (i.min > 0 && i.qty < i.min) low.push({ ...i, group: g.group }); }));
   return `
     <div class="rep-note" style="margin:0 0 12px">Стан на ${new Date().toLocaleDateString('uk-UA',{day:'2-digit',month:'2-digit',year:'numeric'})}, не залежить від обраного періоду.</div>
     <table class="fin-table fx fx-stock">
       <thead><tr><th>Група</th><th>Позицій у наявності</th><th>Вага</th><th>Частка / ціна</th><th>Вартість</th></tr></thead>
-      <tbody class="sg-body">${groups.map((g, gi) => `<tr class="sg-head" data-sgh="${gi}" onclick="toggleStockGroup(${gi})">
+      <tbody class="sg-body">${groups.map((g, gi) => g.group === AG ? '' : `<tr class="sg-head" data-sgh="${gi}" onclick="toggleStockGroup(${gi})">
         <td><span class="sg-arrow"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3.5 2l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${g.group}</td><td class="muted">${g.items.filter(i => i.qty > 0.0005).length} з ${g.items.length}</td><td>${fmtKgRep(stockKg(g.items))}</td>
         <td><div class="share"><span class="bar"><i style="width:${total > 0 ? g.value/total*100 : 0}%"></i></span>${fmtPct(total > 0 ? g.value/total : 0)}</div></td><td>${fmtMoney(g.value)}</td>
       </tr>${[...g.items].sort((a, b) => ABC.compare(a.name, b.name)).map(i => `<tr class="sg-item${i.qty > 0.0005 ? '' : ' zero'}" data-sg="${gi}">
         <td>${escHtml(i.name)}${i.note ? `<span class="muted"> · ${i.note}</span>` : ''}</td><td></td><td class="muted">${fmtQty(i.qty, i.unit)} ${i.unit}</td><td class="muted">${i.cpk ? fmtMoney(i.cpk) + '/' + (i.unit === 'г' ? 'кг' : i.unit) : '–'}</td><td>${fmtMoney(i.value)}</td>
       </tr>`).join('')}`).join('')}
-      <tr class="tot hl"><td>Разом запаси</td><td></td><td>${fmtKgRep(groups.reduce((t, g) => t + stockKg(g.items), 0))}</td><td></td><td>${fmtMoney(total)}</td></tr>
+      <tr class="tot hl"><td>Разом запаси</td><td></td><td>${fmtKgRep(groups.filter(g => g.group !== AG).reduce((t, g) => t + stockKg(g.items), 0))}</td><td></td><td>${fmtMoney(total)}</td></tr>
+      ${groups.map((g, gi) => g.group !== AG ? '' : `<tr class="sg-head" data-sgh="${gi}" onclick="toggleStockGroup(${gi})">
+        <td><span class="sg-arrow"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3.5 2l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${g.group}</td><td class="muted">${g.items.filter(i => i.qty > 0.0005).length} з ${g.items.length}</td><td>${fmtKgRep(stockKg(g.items))}</td>
+        <td class="muted">не входить у запаси</td><td>${fmtMoney(g.value)}</td>
+      </tr>${[...g.items].sort((a, b) => ABC.compare(a.name, b.name)).map(i => `<tr class="sg-item${i.qty > 0.0005 ? '' : ' zero'}" data-sg="${gi}">
+        <td>${escHtml(i.name)}${i.note ? `<span class="muted"> · ${i.note}</span>` : ''}</td><td></td><td class="muted">${fmtQty(i.qty, i.unit)} ${i.unit}</td><td class="muted">${i.cpk ? fmtMoney(i.cpk) + '/' + (i.unit === 'г' ? 'кг' : i.unit) : '–'}</td><td>${fmtMoney(i.value)}</td>
+      </tr>`).join('')}`).join('')}
+
       </tbody>
     </table>
     <div class="rep-sec-title">Найдорожчі позиції за вартістю</div>
@@ -6473,7 +6481,6 @@ function buildReportDoc(mode) {
     `<header><div class="brand">Hookah · фінансова звітність</div><h1>${heading}</h1><div class="meta">Період: ${period} · Сформовано: ${now}</div></header>
      <div class="kpi-row">${kpiHtml()}</div>`,
     ...list.map(x => `<section><h2>${x.title}</h2>${x.fn()}</section>`),
-    `<footer>Сформовано автоматично з даних обліку. Суми в гривнях.</footer>`,
   ];
   const safe = s => s.replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim();
   return { blocks, heading, period, filename: safe(`${heading} ${period}`) + '.pdf' };
