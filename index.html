@@ -1532,6 +1532,17 @@ html,body{max-width:100%;overflow-x:hidden;overflow-x:clip;-webkit-text-size-adj
   html body #hdrRecipeActions .rec-search.open,html body #hdrRecipeActions .rec-search.open .mini-search{flex:0 0 160px!important;width:160px!important;max-width:160px!important;min-width:0!important;}
   #repPosPick:has(.ss.open),#repPosPick:has(.ss.open) .ss,#repPosPick:has(.ss.open) .ss-btn{flex:0 0 160px!important;width:160px!important;max-width:160px!important;min-width:160px!important;}
 }
+/* Плитки звітів і комірки підсумків – вміст по центру */
+.rep-card2{text-align:center!important;align-items:center;position:relative;}
+.rep-card2 > *{width:100%;}
+.rep-card2 .rc-lbl{justify-content:center!important;}
+.rep-card2 .rc-lbl svg{position:absolute;top:16px;right:16px;}
+.rm-sum > div,.rm-sum div{align-items:center;text-align:center;}
+/* Центрування: ключові показники, фінмодель, рух коштів */
+.metric-grid > div{align-items:center!important;text-align:center!important;}
+#tab-fin .kpi,#tab-fin .wc-card,#tab-fin .total-card{text-align:center!important;align-items:center!important;}
+#tab-fin .kpi > *,#tab-fin .wc-card > *,#tab-fin .total-card > *{text-align:center!important;justify-content:center;}
+.fx-cash th:not(:first-child),.fx-cash td:not(:first-child){text-align:center!important;}
 </style>
 <script>
 // ── Вхід за паролем ──
