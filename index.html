@@ -1462,6 +1462,11 @@ html,body{max-width:100%;overflow-x:hidden;overflow-x:clip;-webkit-text-size-adj
   html:not(.locked):not(.decoy) body{zoom:.92;min-height:calc(100vh / .92);}
 }
 @media (max-width:640px),(pointer:coarse){.dc-foot{bottom:calc(30px + env(safe-area-inset-bottom));}}
+@media (max-width:640px){
+  #hdrRecipeActions.rec-toolbar{align-items:center;}
+  #hdrRecipeActions .rec-search{flex:1 1 0!important;min-width:0;margin-right:50px;}
+  #hdrRecipeActions .rec-search .mini-search{height:33px!important;min-height:33px!important;}
+}
 </style>
 <script>
 // ── Вхід за паролем ──
@@ -6250,16 +6255,25 @@ let currentReport = 'pnl';
 
 // Тримаємо сторінку звітів достатньо високою, щоб коротший звіт не «відкидав» прокрутку вгору.
 // Запас зменшується сам, коли користувач гортає вгору.
-function repHoldHeight(y) {
+function repHoldHeight(y, shrinkOnly) {
   const page = document.querySelector('.rep-page');
   if (!page || !page.offsetParent) return;
-  const top = page.getBoundingClientRect().top + window.scrollY;
-  const need = Math.max(0, Math.ceil(y + window.innerHeight - top));
+  const r = page.getBoundingClientRect();
+  const z = (r.height / (page.offsetHeight || 1)) || 1;          // масштаб сторінки (zoom)
+  const vh = document.documentElement.clientHeight;               // стабільна висота, без «стрибків» панелі Safari
+  const need = Math.max(0, Math.ceil((y + vh - (r.top + window.scrollY)) / z));
+  const cur = parseFloat(page.style.minHeight) || 0;
+  if (shrinkOnly && need >= cur) return;                         // під час прокрутки запас лише зменшується
   page.style.minHeight = need ? need + 'px' : '';
 }
+let _repHoldRaf = 0;
 window.addEventListener('scroll', () => {
-  const page = document.querySelector('.rep-page');
-  if (page && page.style.minHeight) repHoldHeight(window.scrollY);
+  if (_repHoldRaf) return;
+  _repHoldRaf = requestAnimationFrame(() => {
+    _repHoldRaf = 0;
+    const page = document.querySelector('.rep-page');
+    if (page && page.style.minHeight) repHoldHeight(window.scrollY, true);
+  });
 }, { passive: true });
 function switchReport(id) {
   currentReport = id;
