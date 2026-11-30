@@ -811,7 +811,7 @@ tr.cm-op td b{font-weight:500;color:var(--text1);}
   .fin-table.fx td,.fin-table.fx th{font-size:12.5px;padding-left:4px!important;padding-right:4px!important;}
   .fin-table.fx th{white-space:normal;}
   .fin-table.fx .share .bar{display:none;}
-  .fx-stock th:nth-child(2),.fx-stock td:nth-child(2){display:none;}
+  .fx-stock th:nth-child(2),.fx-stock td:nth-child(2),.fx-stock th:nth-child(4),.fx-stock td:nth-child(4){display:none;}
   .fx-stock th:first-child{width:52%;}
   .fx-stock td,.fx-stock th{white-space:nowrap;}
   .fx-stock td:first-child{white-space:normal;}
@@ -1445,6 +1445,11 @@ html:has(.ui-dlg-wrap),html:has(.ui-dlg-wrap) body{overflow:hidden!important;ove
 .aud-tbl tr.aud-go{cursor:pointer;}
 .aud-tbl tr.aud-go:hover td{background:#F7F7FA;}
 #auditGrid .aud-row.aud-flash{background:#FFF3D6;transition:background .3s;border-radius:10px;}
+.fx-stock th:nth-child(2),.fx-stock td:nth-child(2),.fx-stock th:nth-child(3),.fx-stock td:nth-child(3){text-align:center!important;}
+.fin-table.top-pos{table-layout:fixed;width:100%;}
+.top-pos th:first-child{width:40%;}
+.top-pos th:nth-child(2),.top-pos td:nth-child(2),.top-pos th:nth-child(3),.top-pos td:nth-child(3){text-align:center!important;}
+@media (max-width:640px){.top-pos th:first-child{width:52%!important;}}
 </style>
 <script>
 // ── Вхід за паролем ──
@@ -5836,6 +5841,7 @@ function reportCash() {
     <div class="rep-note">Натисніть на місяць, щоб побачити всі операції. Спрощений рух коштів: відвантаження вважається оплаченим у день відвантаження, прихід із ціною – оплаченим у день приходу. Приходи без ціни не враховуються.</div>`;
 }
 
+function stockKg(items) { return items.reduce((t, i) => t + (i.unit === 'г' ? (i.qty || 0) / 1000 : i.unit === 'кг' ? (i.qty || 0) : 0), 0); }
 function reportStock() {
   const st = computeStock();
   // готова продукція на витримці – окремою групою
@@ -5856,17 +5862,17 @@ function reportStock() {
   return `
     <div class="rep-note" style="margin:0 0 12px">Стан на ${new Date().toLocaleDateString('uk-UA',{day:'2-digit',month:'2-digit',year:'numeric'})}, не залежить від обраного періоду.</div>
     <table class="fin-table fx fx-stock">
-      <thead><tr><th>Група</th><th>Позицій у наявності</th><th>Частка / ціна</th><th>Вартість</th></tr></thead>
+      <thead><tr><th>Група</th><th>Позицій у наявності</th><th>Вага</th><th>Частка / ціна</th><th>Вартість</th></tr></thead>
       <tbody class="sg-body">${groups.map((g, gi) => `<tr class="sg-head" data-sgh="${gi}" onclick="toggleStockGroup(${gi})">
-        <td><span class="sg-arrow"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3.5 2l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${g.group}</td><td class="muted">${g.items.filter(i => i.qty > 0.0005).length} з ${g.items.length}</td>
+        <td><span class="sg-arrow"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3.5 2l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${g.group}</td><td class="muted">${g.items.filter(i => i.qty > 0.0005).length} з ${g.items.length}</td><td>${fmtKgRep(stockKg(g.items))}</td>
         <td><div class="share"><span class="bar"><i style="width:${total > 0 ? g.value/total*100 : 0}%"></i></span>${fmtPct(total > 0 ? g.value/total : 0)}</div></td><td>${fmtMoney(g.value)}</td>
       </tr>${[...g.items].sort((a, b) => ABC.compare(a.name, b.name)).map(i => `<tr class="sg-item${i.qty > 0.0005 ? '' : ' zero'}" data-sg="${gi}">
-        <td>${escHtml(i.name)}${i.note ? `<span class="muted"> · ${i.note}</span>` : ''}</td><td class="muted">${fmtQty(i.qty, i.unit)} ${i.unit}</td><td class="muted">${i.cpk ? fmtMoney(i.cpk) + '/' + (i.unit === 'г' ? 'кг' : i.unit) : '–'}</td><td>${fmtMoney(i.value)}</td>
+        <td>${escHtml(i.name)}${i.note ? `<span class="muted"> · ${i.note}</span>` : ''}</td><td></td><td class="muted">${fmtQty(i.qty, i.unit)} ${i.unit}</td><td class="muted">${i.cpk ? fmtMoney(i.cpk) + '/' + (i.unit === 'г' ? 'кг' : i.unit) : '–'}</td><td>${fmtMoney(i.value)}</td>
       </tr>`).join('')}`).join('')}
-      <tr class="tot hl"><td>Разом запаси</td><td></td><td></td><td>${fmtMoney(total)}</td></tr>
+      <tr class="tot hl"><td>Разом запаси</td><td></td><td>${fmtKgRep(groups.reduce((t, g) => t + stockKg(g.items), 0))}</td><td></td><td>${fmtMoney(total)}</td></tr>
       </tbody>
     </table>
-    <div class="rep-sec-title">Найбільші позиції за вартістю</div>
+    <div class="rep-sec-title">Найдорожчі позиції за вартістю</div>
     <table class="fin-table top-pos">
       <thead><tr><th>Позиція</th><th>Група</th><th>Залишок</th><th>Ціна / собів.</th><th>Вартість</th></tr></thead>
       <tbody>${st.groups.flatMap(g => g.items.map(i => ({ ...i, group: g.group }))).filter(i => i.value > 0).sort((a,b) => b.value - a.value).slice(0, 10).map(i => `<tr>
@@ -6312,7 +6318,7 @@ function renderReportCards() {
     repFocus ? (() => { const it = S.st.groups.flatMap(g => g.items).find(i => i.key === repFocus) || { qty: 0, value: 0, unit: 'кг' };
         return { id: 'stock', lbl: 'Запаси', val: fmtMoney(it.value), sub: `на складі ${fmtQty(it.qty, it.unit)} ${it.unit}` }; })()
     : { id: 'stock', lbl: 'Запаси', val: fmtMoney(S.st.total),
-      sub: S.low ? `<span class="down">${S.low} ${plural(S.low, 'позиція', 'позиції', 'позицій')} нижче мінімуму</span>` : 'на сьогодні' },
+      sub: (() => { const kg = fmtKgRep(stockKg(S.st.groups.flatMap(g => g.items))); return S.low ? `${kg} · <span class="down">${S.low} ${plural(S.low, 'позиція', 'позиції', 'позицій')} нижче мінімуму</span>` : `${kg} на сьогодні`; })() },
     { id: 'opex', lbl: 'Витрати', val: fmtMoney(p.opex),
       sub: S.topCat ? `найбільше: ${opexCat(S.topCat[0]).label} · ${fmtPct(p.opex > 0 ? S.topCat[1] / p.opex : 0)}` : 'витрат немає',
       extra: repDelta(p.opex, pp?.opex, true) },
@@ -6342,7 +6348,7 @@ function kpiHtml() {
     cell('Операційні витрати', fmtMoney(p.opex), p.writeoffs > 0 ? '+ списання ' + fmtMoney(p.writeoffs) : '', repDelta(p.opex, pp?.opex, true)),
     cell('Чистий прибуток', fmtMoney(p.net), p.revenue > 0 ? 'рентаб. ' + fmtPct(p.net / p.revenue) : '', repDelta(p.net, pp?.net), p.net < 0 ? 'down' : ''),
     cell('Відвантажено', fmtKgRep(p.kg), p.kg > 0 ? fmtMoney(p.revenue / p.kg) + '/кг' : ''),
-    cell('Запаси', fmtMoney(st.total), 'на сьогодні'),
+    cell('Запаси', fmtMoney(st.total), fmtKgRep(stockKg(st.groups.flatMap(g => g.items))) + ' на сьогодні'),
   ].join('');
 }
 
