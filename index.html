@@ -1457,10 +1457,11 @@ html:has(.ui-dlg-wrap),html:has(.ui-dlg-wrap) body{overflow:hidden!important;ove
   #hdrRecipeActions .rec-search{min-width:0;}
 }
 /* Мобільна версія: трохи менший масштаб і фіксована ширина без горизонтального зсуву */
-html,body{max-width:100%;overflow-x:hidden;overflow-x:clip;overscroll-behavior-x:none;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+html,body{max-width:100%;overflow-x:hidden;overflow-x:clip;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 @media (max-width:640px){
   html:not(.locked):not(.decoy) body{zoom:.92;min-height:calc(100vh / .92);}
 }
+@media (max-width:640px),(pointer:coarse){.dc-foot{bottom:calc(96px + env(safe-area-inset-bottom));}}
 </style>
 <script>
 // ── Вхід за паролем ──
