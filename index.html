@@ -1423,6 +1423,28 @@ html:has(.ui-dlg-wrap),html:has(.ui-dlg-wrap) body{overflow:hidden!important;ove
 #prodLog .pl-by th,#prodLog .pl-by td{text-align:center;}
 #prodLog .pl-by th:first-child,#prodLog .pl-by td:first-child{text-align:left;}
 #auditGrid .aud-aging{font-size:11.5px;color:#A07A2C;margin-top:2px;}
+@media (max-width:640px){
+#prodLog .pl-sum{flex-wrap:nowrap!important;justify-content:space-between;gap:5px!important;padding:6px 0 12px!important;}
+#prodLog .pl-sum .ist{flex:1 1 auto;justify-content:center;min-width:0;white-space:nowrap;gap:4px;padding:5px 8px;font-size:10.5px;}
+#prodLog .pl-sum .ist b{font-size:11.5px;}
+#prodLog .pl-sum .lf{display:none;}
+}
+#prodLog .pl-sum i{font-style:normal;}
+@media (min-width:641px){#prodLog .pl-sum .ls{display:none;}}
+.aud-actions{display:flex;gap:10px;align-items:stretch;}
+.aud-actions .aud-prev{flex:0 0 auto;border-radius:999px!important;padding:0 20px!important;font-size:14px;}
+.aud-actions .full-action-btn{flex:1 1 auto;margin:0;}
+@media (max-width:640px){.aud-actions{flex-direction:column;}.aud-actions .aud-prev{height:44px;}}
+.aud-draft-bar:empty{display:none;}
+.aud-draft-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:var(--text2);background:#FFF8E6;border-radius:12px;padding:8px 12px;margin:0 0 10px;}
+.aud-draft-bar b{color:var(--text1);font-weight:500;}
+.aud-draft-bar button{border:0;background:none;color:var(--red);font-size:12px;cursor:pointer;padding:2px 4px;}
+.aud-draft-btns{display:flex;gap:10px;margin-top:14px;}
+.aud-draft-btns .ops-btn{border-radius:999px!important;padding:0 18px!important;flex:0 0 auto;}
+.aud-draft-btns .full-action-btn{flex:1;margin:0;}
+.aud-tbl tr.aud-go{cursor:pointer;}
+.aud-tbl tr.aud-go:hover td{background:#F7F7FA;}
+#auditGrid .aud-row.aud-flash{background:#FFF3D6;transition:background .3s;border-radius:10px;}
 </style>
 <script>
 // ── Вхід за паролем ──
@@ -1760,7 +1782,11 @@ document.documentElement.classList.add('locked', 'decoy');
       <div class="ops-box">
         <div class="ops-title"><span>Введіть фактичні залишки</span><div class="ops-actions"><div class="sx" data-target="auditGrid"><input class="sx-inp" type="text" enterkeyhint="search" autocomplete="off" oninput="sxFilter(this)" onkeydown="if(event.key==='Escape')sxClose(this)"><button type="button" class="sx-btn" onclick="sxToggle(this)" title="Пошук" aria-label="Пошук"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div><div class="pdf-wrap" style="position:relative"><button type="button" class="sx-dl" onclick="toggleAudPdfMenu(event)" title="Бланки інвентаризації" aria-label="Бланк інвентаризації"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg></button><div class="pdf-menu" id="audPdfMenu"><button type="button" onclick="closePopovers();exportAuditBlankPDF(false)">Порожній бланк</button><button type="button" onclick="closePopovers();exportAuditBlankPDF(true)">Бланк з останньою інвентаризацією</button></div></div></div></div>
         <div id="auditGrid" style="margin-bottom:12px"></div>
-        <button class="full-action-btn" onclick="confirmAudit()">✓ Зберегти інвентаризацію</button>
+        <div id="audDraftBar" class="aud-draft-bar"></div>
+        <div class="aud-actions">
+          <button type="button" class="ops-btn outline aud-prev" onclick="openAuditDraft()">Чорновий результат</button>
+          <button class="full-action-btn" onclick="confirmAudit()">✓ Провести інвентаризацію</button>
+        </div>
       </div>
       <div class="ops-box">
         <div class="ops-title"><span>Журнал інвентаризацій</span><div class="ops-actions"><button type="button" class="sx-dl" onclick="exportAuditXlsx()" title="Усі інвентаризації в таблицю (Google Таблиці / Excel)" aria-label="Завантажити таблицю"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></svg></button><div class="pf" data-cb="renderAuditLog"><button type="button" class="pf-btn" onclick="togglePf(this)" title="Період: весь час" aria-label="Період"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="pf-lbl">Весь час</span></button><div class="pf-pop"><div class="pf-presets"><button type="button" onclick="pfPreset(this,'month')">Цей місяць</button><button type="button" onclick="pfPreset(this,'prev')">Минулий місяць</button><button type="button" onclick="pfPreset(this,'quarter')">Квартал</button><button type="button" onclick="pfPreset(this,'year')">Рік</button><button type="button" onclick="pfPreset(this,'all')">Весь час</button></div><div class="pf-dates"><label><input type="date" id="auditLogFrom" class="finp" onchange="pfChanged(this)"></label><label><input type="date" id="auditLogTo" class="finp" onchange="pfChanged(this)"></label></div></div></div></div></div>
@@ -3130,6 +3156,7 @@ function normalizeDB(d) {
   out.stockInit = d.stockInit || null;
   out.coolerST = d.coolerST || null;
   out.lastExport = d.lastExport || null;
+  out.auditDraft = d.auditDraft || null;
   return out;
 }
 
@@ -7382,7 +7409,12 @@ function populateAuditGrid() {
     });
   });
   const grid = gn('auditGrid');
-  if (grid) grid.innerHTML = html;
+  if (grid) {
+    grid.innerHTML = html;
+    const dv = DB.auditDraft?.vals || {};
+    grid.querySelectorAll('.aud-inp').forEach(i => { if (dv[i.dataset.key] != null) i.value = dv[i.dataset.key]; });
+  }
+  renderAuditDraftBar();
 }
 
 function filterAuditGrid(query) {
@@ -7552,6 +7584,96 @@ async function deleteWriteoff(id) {
 
 // Поле інвентаризації за ключем позиції (id з кирилиці могли збігатися)
 function audInput(key) { return [...document.querySelectorAll('#auditGrid .aud-inp')].find(i => i.dataset.key === key) || null; }
+// ── Чорнова інвентаризація: введені дані зберігаються, результат видно до проведення ──
+function buildAuditFromInputs() {
+  const before = JSON.parse(JSON.stringify(DB.inventory));
+  const fgBefore = JSON.parse(JSON.stringify(DB.finishedGoods || {}));
+  const snapshot = JSON.parse(JSON.stringify(DB.inventory));
+  const fgSnapshot = JSON.parse(JSON.stringify(DB.finishedGoods || {}));
+  DB.recipes.forEach(r => {
+    const el = audInput('fg_' + r.id);
+    if (el && el.value.trim() !== '') fgSnapshot[r.id] = Math.max(0, (parseFloat(el.value) || 0) - (parseFloat(el.dataset.aging) || 0));
+  });
+  getAllInvItems().forEach(item => {
+    const el = audInput(item.key);
+    if (el && el.value.trim() !== '') snapshot[item.key] = Math.max(0, parseFloat(el.value) || 0);
+  });
+  return { before, snapshot, fgBefore, fgSnapshot };
+}
+let _audDraftT = null;
+function saveAuditDraftFromInputs() {
+  const vals = {};
+  document.querySelectorAll('#auditGrid .aud-inp').forEach(i => { if (i.value.trim() !== '') vals[i.dataset.key] = i.value.trim(); });
+  DB.auditDraft = Object.keys(vals).length ? { vals, updated: new Date().toISOString(), started: DB.auditDraft?.started || new Date().toISOString() } : null;
+  clearTimeout(_audDraftT); _audDraftT = setTimeout(() => saveDB(), 400);
+  renderAuditDraftBar();
+}
+document.addEventListener('input', e => { if (e.target.matches?.('#auditGrid .aud-inp')) saveAuditDraftFromInputs(); });
+function renderAuditDraftBar() {
+  const el = gn('audDraftBar'); if (!el) return;
+  const d = DB.auditDraft;
+  if (!d) { el.innerHTML = ''; return; }
+  const n = Object.keys(d.vals).length, tot = document.querySelectorAll('#auditGrid .aud-inp').length;
+  const dt = new Date(d.updated).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  el.innerHTML = `<span>Чернетка · заповнено <b>${n}</b> з ${tot} · ${dt}</span><button type="button" onclick="clearAuditDraft()">Очистити</button>`;
+}
+async function clearAuditDraft() {
+  if (!await uiConfirm('Очистити всі введені фактичні залишки?', { okText: 'Очистити' })) return;
+  DB.auditDraft = null; saveDB(); populateAuditGrid();
+}
+function openAuditDraft() {
+  const inps = [...document.querySelectorAll('#auditGrid .aud-inp')];
+  const filled = inps.filter(i => i.value.trim() !== '').length;
+  if (!filled) { showToast('Внесіть фактичні залишки'); return; }
+  document.querySelector('.aud-draft-dlg')?.closest('.ui-dlg-wrap')?.remove();
+  const A = buildAuditFromInputs();
+  const res = auditDiff(A);
+  const m = x => Math.round(x).toLocaleString('uk-UA') + ' грн';
+  const q = (x, u) => u === 'г' ? Math.round(x).toLocaleString('uk-UA') + ' г' : kgFmt(x);
+  const groups = [...new Set(res.rows.map(r => r.group))];
+  const wrap = document.createElement('div');
+  wrap.className = 'ui-dlg-wrap';
+  wrap.innerHTML = `<div class="ui-dlg aging-dlg aud-dlg aud-draft-dlg" role="dialog" aria-modal="true">
+    <div class="aging-head">
+      <div><div class="aging-title">Чорновий результат</div>
+      <div class="aging-sub">Заповнено ${filled} з ${inps.length} · розбіжностей: <b>${res.rows.length}</b></div></div>
+      <button type="button" class="aging-x" data-close aria-label="Закрити">×</button>
+    </div>
+    <div class="aud-tiles">
+      <div><span>Надлишки</span><b class="${res.plus >= 0.5 ? 'aud-plus' : ''}">${res.plus >= 0.5 ? '+' : ''}${m(res.plus)}</b></div>
+      <div><span>Нестачі</span><b class="${res.minus >= 0.5 ? 'aud-minus' : ''}">${res.minus >= 0.5 ? '−' : ''}${m(res.minus)}</b></div>
+      <div><span>Разом</span><b class="${res.plus - res.minus >= 0 ? 'aud-plus' : 'aud-minus'}">${res.plus - res.minus >= 0 ? '+' : '−'}${m(Math.abs(res.plus - res.minus))}</b></div>
+    </div>
+    ${!res.rows.length ? '<div class="log-empty">Фактичні залишки збігаються з обліком</div>' :
+      `<div class="aud-scroll"><table class="fin-table aud-tbl"><thead><tr><th>Позиція</th><th>Облік</th><th>Факт</th><th>Різниця</th><th>Сума</th></tr></thead><tbody>
+      ${groups.map(g => `<tr class="grp-row"><td colspan="5">${g}</td></tr>` + res.rows.filter(r => r.group === g).sort((x, y) => Math.abs(y.sum) - Math.abs(x.sum)).map(r =>
+        `<tr class="aud-go" data-k="${escHtml(r.key)}" title="Перерахувати"><td>${escHtml(r.name)}</td><td>${q(r.before, r.unit)}</td><td>${q(r.after, r.unit)}</td><td class="${r.diff > 0 ? 'aud-plus' : 'aud-minus'}">${r.diff > 0 ? '+' : '−'}${q(Math.abs(r.diff), r.unit)}</td><td class="${r.sum >= 0 ? 'aud-plus' : 'aud-minus'}">${r.sum >= 0 ? '+' : '−'}${m(Math.abs(r.sum))}</td></tr>`).join('')).join('')}
+      </tbody></table></div>`}
+    <div class="aging-foot">Це чернетка – склад ще не змінено. Натисніть рядок, щоб перерахувати позицію, або закрийте розбіжності пересортом.</div>
+    <div class="aud-draft-btns">
+      <button type="button" class="ops-btn outline" data-act="resort">↔ Пересорт</button>
+      <button type="button" class="full-action-btn" data-act="go">✓ Провести інвентаризацію</button>
+    </div>
+  </div>`;
+  const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  wrap.addEventListener('click', e => {
+    if (e.target === wrap || e.target.closest('[data-close]')) return close();
+    const row = e.target.closest('.aud-go');
+    if (row) {
+      close();
+      const inp = audInput(row.dataset.k);
+      if (inp) { inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => { inp.focus(); inp.select?.(); }, 350); const rw = inp.closest('.aud-row'); rw?.classList.add('aud-flash'); setTimeout(() => rw?.classList.remove('aud-flash'), 1800); }
+      return;
+    }
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'resort') { close(); const b = gn('resortFrom')?.closest('.ops-box'); b?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+    if (act === 'go') confirmAudit();
+  });
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(wrap);
+}
+
 async function confirmAudit() {
   const inps = [...document.querySelectorAll('#auditGrid .aud-inp')];
   const filled = inps.filter(i => i.value.trim() !== '');
@@ -7560,25 +7682,12 @@ async function confirmAudit() {
   const low = filled.filter(i => +i.dataset.aging > 0 && (parseFloat(i.value) || 0) < +i.dataset.aging - 5e-4);
   if (low.length && !await uiConfirm(`У ${low.length} поз. фактично менше, ніж стоїть на витримці.\nГотовий залишок стане 0, партії на витримці не зміняться.\n\nПродовжити?`)) return;
   if (empty && !await uiConfirm(`Заповнено ${filled.length} з ${inps.length} позицій.\nДля незаповнених (${empty}) залишаться облікові значення.\n\nПровести інвентаризацію?`)) return;
-  const beforeAudit = JSON.parse(JSON.stringify(DB.inventory));
-  const beforeFG = JSON.parse(JSON.stringify(DB.finishedGoods || {}));
-  // готова продукція: фактичні залишки з блоку «Готова продукція»
-  DB.recipes.forEach(r => {
-    const el = audInput('fg_' + r.id);
-    if (el && el.value.trim() !== '') DB.finishedGoods[r.id] = Math.max(0, (parseFloat(el.value) || 0) - (parseFloat(el.dataset.aging) || 0));
-  });
-  getAllInvItems().forEach(item => {
-    const el = audInput(item.key);
-    if (el && el.value.trim() !== '') DB.inventory[item.key] = Math.max(0, parseFloat(el.value) || 0);
-  });
-  DB.auditLog.push({
-    id: 'a_' + Date.now(),
-    date: new Date().toISOString(),
-    snapshot: JSON.parse(JSON.stringify(DB.inventory)),
-    before: beforeAudit,
-    fgSnapshot: JSON.parse(JSON.stringify(DB.finishedGoods || {})),
-    fgBefore: beforeFG
-  });
+  const A = buildAuditFromInputs();
+  DB.inventory = A.snapshot;
+  DB.finishedGoods = A.fgSnapshot;
+  DB.auditLog.push({ id: 'a_' + Date.now(), date: new Date().toISOString(), ...JSON.parse(JSON.stringify(A)) });
+  DB.auditDraft = null;
+  document.querySelector('.aud-draft-dlg')?.closest('.ui-dlg-wrap')?.remove();
   saveDB();
   renderInventory();
   renderAuditLog();
@@ -7806,7 +7915,7 @@ function renderProdLog() {
   const st = {}; let tKg = 0, tCost = 0;
   filtered.forEach(p => { const o = st[p.recipeId] ||= { n: p.recipeName, c: 0, kg: 0, cost: 0 }; const c = prodCostOf(p); o.c++; o.kg += p.totalKg; o.cost += c; tKg += p.totalKg; tCost += c; });
   const stl = Object.values(st).sort((a, b) => b.kg - a.kg);
-  const head = `<div class="inv-subtotal pl-sum"><span class="ist">Партій <b>${filtered.length}</b></span><span class="ist">Вироблено <b>${kgFmt(tKg)}</b></span><span class="ist">Собівартість <b>${Math.round(tCost).toLocaleString('uk-UA')} грн</b></span></div>`
+  const head = `<div class="inv-subtotal pl-sum"><span class="ist">Партій <b>${filtered.length}</b></span><span class="ist"><i class="lf">Вироблено</i><i class="ls">Вироб.</i> <b>${kgFmt(tKg)}</b></span><span class="ist"><i class="lf">Собівартість</i><i class="ls">Собів.</i> <b>${Math.round(tCost).toLocaleString('uk-UA')} грн</b></span></div>`
 ;
   el.innerHTML = head + filtered.slice(0, 60).map(p => {
     const date = new Date(p.date).toLocaleDateString('uk-UA',{day:'2-digit',month:'2-digit'});
@@ -8137,7 +8246,7 @@ function auditDiff(a, all = false) {
     if (!all && Math.abs(d) < 5e-4) return;
     const it = names[k] || { name: k.startsWith('flav_') ? k.slice(5) : k, unit: 'кг' };
     const cpk = getItemCostPerKg(k, tk) || 0;
-    rows.push({ name: it.name, unit: it.unit, before: before[k] || 0, after: snap[k] || 0, diff: d, cpk, sum: (it.unit === 'г' ? d / 1000 : d) * cpk, group: k.startsWith('flav_') ? 'Ароматизатори' : 'Склад' });
+    rows.push({ key: k, name: it.name, unit: it.unit, before: before[k] || 0, after: snap[k] || 0, diff: d, cpk, sum: (it.unit === 'г' ? d / 1000 : d) * cpk, group: k.startsWith('flav_') ? 'Ароматизатори' : 'Склад' });
   });
   if (a.fgBefore && a.fgSnapshot) {
     new Set([...Object.keys(a.fgBefore), ...Object.keys(a.fgSnapshot)]).forEach(rid => {
@@ -8145,7 +8254,7 @@ function auditDiff(a, all = false) {
       if (!all && Math.abs(d) < 5e-4) return;
       const r = DB.recipes.find(x => x.id === rid);
       const cpk = r ? shipCostPerKg(r) : 0;
-      rows.push({ name: r ? r.name : 'Видалений продукт', unit: 'кг', before: a.fgBefore[rid] || 0, after: a.fgSnapshot[rid] || 0, diff: d, cpk, sum: d * cpk, group: 'Готова продукція' });
+      rows.push({ key: 'fg_' + rid, name: r ? r.name : 'Видалений продукт', unit: 'кг', before: a.fgBefore[rid] || 0, after: a.fgSnapshot[rid] || 0, diff: d, cpk, sum: d * cpk, group: 'Готова продукція' });
     });
   }
   const plus = rows.filter(r => r.sum > 0).reduce((s, r) => s + r.sum, 0);
@@ -8562,6 +8671,7 @@ function confirmResort() {
   renderInventory();
   populateResortSelects();
   renderResortLog();
+  populateAuditGrid();
   showToast(`Пересорт ${fmtQty(qty,_u)} ${_u}: ${fromName} → ${toName} ✓`);
 }
 
