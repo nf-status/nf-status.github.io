@@ -1511,6 +1511,27 @@ html,body{max-width:100%;overflow-x:hidden;overflow-x:clip;-webkit-text-size-adj
   html body #hdrRecipeActions .rec-search .mini-search{flex-direction:row!important;justify-content:flex-start!important;}
   html body #hdrRecipeActions .rec-search.open .mini-search input{padding-left:0!important;padding-right:14px!important;}
 }
+/* Light / Strong – компактніший перемикач (усі версії) */
+.ls-seg{padding:2px!important;}
+.ls-seg .filter-chip{height:24px!important;min-height:24px!important;padding:0 10px!important;font-size:12px!important;}
+/* Мобільна версія асортименту: рядок 1 – Light/Strong + пошук + PDF; рядок 2 – фільтри в один рядок */
+@media (max-width:640px){
+  #tab-recipes .filter-chips{display:flex!important;flex-wrap:wrap!important;align-items:center;row-gap:10px;column-gap:6px;}
+  #tab-recipes .filter-chips .ls-seg{order:-3;flex:0 0 auto;margin:0!important;}
+  #tab-recipes .filter-chips #hdrRecipeActions{order:-2;flex:1 0 calc(100% - 132px)!important;width:auto!important;min-width:0;margin:0!important;}
+  #tab-recipes .filter-chips > .filter-chip:not(.base-chip){order:0;height:30px!important;min-height:30px!important;padding:0 10px!important;font-size:12.5px!important;flex:0 0 auto;white-space:nowrap;}
+  #tab-recipes .filter-chips > .filter-chip.chip-deleted:not(.base-chip){font-size:0!important;padding:0 9px 0 8px!important;gap:2px;display:inline-flex;align-items:center;margin-left:auto!important;}
+  #tab-recipes .filter-chips > .chip-deleted[style*="none"]{display:none!important;}
+  #tab-recipes .filter-chips > .chip-deleted::before{content:"";width:16px;height:16px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2'/%3E%3C/svg%3E") center/16px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2'/%3E%3C/svg%3E") center/16px no-repeat;}
+  #tab-recipes .filter-chips > .chip-deleted .chip-cnt{font-size:10.5px;line-height:16px;min-width:16px;padding:0 4px;margin-left:3px;}
+  #hdrRecipeActions .chip-pdf{height:44px!important;}
+}
+/* Однакова ширина розкритого пошуку на телефоні: асортимент, склад, звіти */
+@media (max-width:640px){
+  .sx.open{width:160px!important;}
+  html body #hdrRecipeActions .rec-search.open,html body #hdrRecipeActions .rec-search.open .mini-search{flex:0 0 160px!important;width:160px!important;max-width:160px!important;min-width:0!important;}
+  #repPosPick:has(.ss.open),#repPosPick:has(.ss.open) .ss,#repPosPick:has(.ss.open) .ss-btn{flex:0 0 160px!important;width:160px!important;max-width:160px!important;min-width:160px!important;}
+}
 </style>
 <script>
 // ── Вхід за паролем ──
