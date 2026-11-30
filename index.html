@@ -36,7 +36,7 @@ body{font-family:Calibri,'Segoe UI',sans-serif;background:#EEEBE5;color:var(--te
 .file-save-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0;}
 
 /* ── Recipe List ── */
-.rlc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;}
+.rlc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px;}
 .rlc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;cursor:pointer;transition:box-shadow .18s,transform .18s,border-color .18s;box-shadow:var(--shadow);user-select:none;}
 .rlc:hover{border-color:var(--accent);box-shadow:0 6px 20px rgba(0,0,0,.12);transform:translateY(-2px);}
 .rlc:active{transform:translateY(0);}
@@ -456,7 +456,7 @@ pre{max-width:100%;overflow-x:auto;}
 .log-note{grid-column:1/-1;font-size:11px;color:var(--text2);font-style:italic;margin-top:-4px;}
 .log-empty{color:var(--text3);padding:28px;text-align:center;font-size:13px;}
 /* ── Reports ── */
-.rep-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-bottom:16px;}
+.rep-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:12px;margin-bottom:16px;}
 .rep-card{background:var(--surface);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow);}
 .rep-lbl{font-size:11px;color:var(--text2);margin-bottom:3px;}
 .rep-val{font-size:19px;font-weight:600;letter-spacing:-.4px;}
@@ -1451,6 +1451,16 @@ html:has(.ui-dlg-wrap),html:has(.ui-dlg-wrap) body{overflow:hidden!important;ove
 .top-pos th:nth-child(2),.top-pos td:nth-child(2),.top-pos th:nth-child(3),.top-pos td:nth-child(3){text-align:center!important;}
 @media (max-width:640px){.top-pos th:first-child{width:52%!important;}}
 .ss-btn.ss-ph{color:var(--text3)!important;}
+@media (max-width:640px){
+  .rlc,.rlc-grid,#tab-recipes .filter-chips,#hdrRecipeActions{min-width:0;max-width:100%;box-sizing:border-box;}
+  #hdrRecipeActions{flex-wrap:nowrap;}
+  #hdrRecipeActions .rec-search{min-width:0;}
+}
+/* Мобільна версія: трохи менший масштаб і фіксована ширина без горизонтального зсуву */
+html,body{max-width:100%;overflow-x:hidden;overflow-x:clip;overscroll-behavior-x:none;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+@media (max-width:640px){
+  html:not(.locked):not(.decoy) body{zoom:.92;min-height:calc(100vh / .92);}
+}
 </style>
 <script>
 // ── Вхід за паролем ──
@@ -5291,11 +5301,18 @@ function openSS(sel, initialQuery) {
   sel._ss.wrap.classList.add('open');
   pop.style.display = 'block';
   const r = sel._ss.btn.getBoundingClientRect();
-  pop.style.minWidth = Math.max(r.width, 220) + 'px';
-  pop.style.left = Math.min(r.left, window.innerWidth - pop.offsetWidth - 8) + 'px';
+  // масштаб сторінки (zoom .9 на комп'ютері): координати екрана → CSS-пікселі попапа
+  pop.style.left = '0px'; pop.style.top = '0px';
+  const z = (pop.getBoundingClientRect().width / (pop.offsetWidth || 1)) || 1;
+  pop.style.minWidth = Math.max(r.width, 220) / z + 'px';
   ssRender();
-  const h = pop.offsetHeight;
-  pop.style.top = (r.bottom + 6 + h > window.innerHeight && r.top - h - 6 > 0 ? r.top - h - 6 : r.bottom + 6) + 'px';
+  const pr = pop.getBoundingClientRect();
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const left = Math.max(8, Math.min(r.left, vw - pr.width - 8));
+  const below = r.bottom + 6, above = r.top - pr.height - 6;
+  const top = (below + pr.height > vh - 8 && above > 8) ? above : below;
+  pop.style.left = left / z + 'px';
+  pop.style.top = top / z + 'px';
   if (many) search.focus(); else pop.focus();
 }
 
