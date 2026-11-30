@@ -5849,10 +5849,10 @@ function reportStock() {
     const x = m[p.recipeId] = m[p.recipeId] || { name: cleanName(p.recipeName), qty: 0, unit: 'кг', value: 0, cpk: 0 };
     x.qty += p.totalKg; x.value += p.totalKg * (p.costPerKg || 0); x.cpk = x.qty ? x.value / x.qty : 0; return m;
   }, {}));
-  let groups = agingItems.length ? [...st.groups, { group: 'Готова продукція на витримці', items: agingItems, value: agingItems.reduce((t, i) => t + i.value, 0) }] : st.groups;
+  let groups = agingItems.length ? [...st.groups, { group: 'Продукція на витримці', items: agingItems, value: agingItems.reduce((t, i) => t + i.value, 0) }] : st.groups;
   if (repFocus) {
     groups = groups.map(g => {
-      const items = g.items.filter(i => i.key === repFocus || (g.group === 'Готова продукція на витримці'));
+      const items = g.items.filter(i => i.key === repFocus || (g.group === 'Продукція на витримці'));
       return { ...g, items, value: items.reduce((t, i) => t + i.value, 0) };
     }).filter(g => g.items.length);
   }
