@@ -1479,6 +1479,38 @@ html,body{max-width:100%;overflow-x:hidden;overflow-x:clip;-webkit-text-size-adj
   #hdrRecipeActions .rec-search.open .mini-search input{padding-left:16px!important;}
   #hdrRecipeActions .rec-search.has-q .mini-search{box-shadow:inset 0 0 0 1.5px #1C1C1E!important;}
 }
+@media (max-width:640px){
+  html body #hdrRecipeActions .rec-search:not(.open){flex:0 0 44px!important;width:44px!important;min-width:44px!important;max-width:44px!important;}
+  html body #hdrRecipeActions .rec-search:not(.open) .mini-search{flex:0 0 44px!important;width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;}
+  html body #hdrRecipeActions .rec-search.open{flex:1 1 auto!important;min-width:0!important;max-width:none!important;}
+  html body #hdrRecipeActions .rec-search.open .mini-search{flex:1 1 auto!important;width:100%!important;max-width:none!important;height:44px!important;}
+}
+@media (max-width:640px){
+  html body #hdrRecipeActions .rec-search.open{flex:0 0 200px!important;width:200px!important;max-width:200px!important;}
+  html body #hdrRecipeActions .rec-search.open .mini-search{width:200px!important;}
+  #repPosPick:has(.ss.open){flex:0 0 200px!important;width:200px!important;max-width:200px!important;min-width:200px!important;}
+  #repPosPick:has(.ss.open) .ss,#repPosPick:has(.ss.open) .ss-btn{width:200px!important;min-width:200px!important;}
+  #repPosPick .ss.open .ss-btn{border-radius:999px!important;font-size:14px!important;color:var(--text1)!important;padding:0 14px 0 40px!important;background-position:16px center!important;justify-content:flex-start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+}
+/* плавне розкриття пошуку на телефоні – як у «Складських залишках» */
+@media (max-width:640px){
+  html body #hdrRecipeActions .rec-search,html body #hdrRecipeActions .rec-search .mini-search{transition:flex-basis .25s ease,width .25s ease,max-width .25s ease,min-width .25s ease!important;}
+  html body #hdrRecipeActions .rec-search .mini-search,html body #hdrRecipeActions .rec-search.open .mini-search{justify-content:flex-start!important;}
+  #repPosPick,#repPosPick .ss,#repPosPick .ss-btn{transition:flex-basis .25s ease,width .25s ease,max-width .25s ease,min-width .25s ease,background-position .25s ease,padding .25s ease,color .2s ease!important;}
+  #repPosPick .ss-btn{font-size:14px!important;white-space:nowrap;overflow:hidden;text-overflow:clip;justify-content:flex-start;}
+}
+#ssPop.rp-mode .ss-search{display:none!important;}
+#repPosPick .ss{position:relative;}
+#repPosPick .rp-q{display:none;}
+@media (max-width:640px){
+  #repPosPick .ss.open .rp-q{display:block;position:absolute;inset:0;width:100%;height:100%;border:0;outline:0;background:transparent;padding:0 14px 0 40px;font:inherit;font-size:16px!important;color:var(--text1);border-radius:999px;}
+  #repPosPick .ss.open .rp-q::placeholder{color:var(--text1);opacity:1;}
+  #repPosPick .ss.open:has(.rp-q:focus) .ss-btn{color:transparent!important;}
+}
+@media (max-width:640px){
+  html body #hdrRecipeActions .rec-search .mini-search{flex-direction:row!important;justify-content:flex-start!important;}
+  html body #hdrRecipeActions .rec-search.open .mini-search input{padding-left:0!important;padding-right:14px!important;}
+}
 </style>
 <script>
 // ── Вхід за паролем ──
@@ -5307,6 +5339,20 @@ function ssPopEl() {
   return pop;
 }
 
+function ssPlace(sel, pop) {
+  const r = sel._ss.btn.getBoundingClientRect();
+  // масштаб сторінки (zoom .9 на комп'ютері): координати екрана → CSS-пікселі попапа
+  pop.style.left = '0px'; pop.style.top = '0px';
+  const z = (pop.getBoundingClientRect().width / (pop.offsetWidth || 1)) || 1;
+  pop.style.minWidth = Math.max(r.width, 220) / z + 'px';
+  const pr = pop.getBoundingClientRect();
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const left = Math.max(8, Math.min(r.left, vw - pr.width - 8));
+  const below = r.bottom + 6, above = r.top - pr.height - 6;
+  const top = (below + pr.height > vh - 8 && above > 8) ? above : below;
+  pop.style.left = left / z + 'px';
+  pop.style.top = top / z + 'px';
+}
 function openSS(sel, initialQuery) {
   if (ssState && ssState.sel === sel) { closeSS(); return; }
   closePopovers();
@@ -5318,25 +5364,34 @@ function openSS(sel, initialQuery) {
   ssState = { sel, hi: sel.selectedIndex, visible: [] };
   sel._ss.wrap.classList.add('open');
   pop.style.display = 'block';
-  const r = sel._ss.btn.getBoundingClientRect();
-  // масштаб сторінки (zoom .9 на комп'ютері): координати екрана → CSS-пікселі попапа
-  pop.style.left = '0px'; pop.style.top = '0px';
-  const z = (pop.getBoundingClientRect().width / (pop.offsetWidth || 1)) || 1;
-  pop.style.minWidth = Math.max(r.width, 220) / z + 'px';
   ssRender();
-  const pr = pop.getBoundingClientRect();
-  const vw = window.innerWidth, vh = window.innerHeight;
-  const left = Math.max(8, Math.min(r.left, vw - pr.width - 8));
-  const below = r.bottom + 6, above = r.top - pr.height - 6;
-  const top = (below + pr.height > vh - 8 && above > 8) ? above : below;
-  pop.style.left = left / z + 'px';
-  pop.style.top = top / z + 'px';
+  ssPlace(sel, pop);
+  const rpMob = sel._ss.wrap.closest('#repPosPick') && window.matchMedia('(max-width:640px)').matches;
+  pop.classList.toggle('rp-mode', !!rpMob);
+  if (rpMob) {
+    // пошук вводиться прямо в розгорнуту кнопку – без другого поля у списку
+    let q = sel._ss.wrap.querySelector('.rp-q');
+    if (!q) {
+      q = document.createElement('input');
+      q.className = 'rp-q'; q.type = 'text'; q.autocomplete = 'off'; q.setAttribute('enterkeyhint', 'search');
+      q.addEventListener('input', () => { const sr = gn('ssPop')?.querySelector('.ss-search'); if (sr) { sr.value = q.value; if (ssState) { ssState.hi = -1; ssRender(); } } });
+      q.addEventListener('keydown', ssKey);
+      sel._ss.wrap.appendChild(q);
+    }
+    q.value = search.value;
+    q.placeholder = sel.options[sel.selectedIndex]?.text || '';
+    pop.style.visibility = 'hidden';
+    setTimeout(() => { if (ssState && ssState.sel === sel) ssPlace(sel, pop); pop.style.visibility = ''; }, 260);
+    q.focus({ preventScroll: true });
+    return;
+  }
   if (many) search.focus(); else pop.focus();
 }
 
 function closeSS() {
   const pop = gn('ssPop');
-  if (pop) pop.style.display = 'none';
+  if (pop) { pop.style.display = 'none'; pop.style.visibility = ''; pop.classList.remove('rp-mode'); }
+  document.querySelectorAll('.rp-q').forEach(q => { q.value = ''; q.blur(); });
   if (ssState) ssState.sel._ss?.wrap.classList.remove('open');
   ssState = null;
 }
