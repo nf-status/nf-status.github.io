@@ -5842,6 +5842,8 @@ function reportCash() {
 }
 
 function stockKg(items) { return items.reduce((t, i) => t + (i.unit === 'г' ? (i.qty || 0) / 1000 : i.unit === 'кг' ? (i.qty || 0) : 0), 0); }
+// Запаси разом із продукцією на витримці (як у звіті «Оцінка складу»)
+function agingTot() { const l = agingBatches().filter(fAging); return { kg: l.reduce((t, p) => t + p.totalKg, 0), value: l.reduce((t, p) => t + p.totalKg * (p.costPerKg || 0), 0) }; }
 function reportStock() {
   const st = computeStock();
   // готова продукція на витримці – окремою групою
@@ -5856,28 +5858,20 @@ function reportStock() {
       return { ...g, items, value: items.reduce((t, i) => t + i.value, 0) };
     }).filter(g => g.items.length);
   }
-  const AG = 'Продукція на витримці';
-  const total = groups.filter(g => g.group !== AG).reduce((t, g) => t + g.value, 0);
+  const total = groups.reduce((t, g) => t + g.value, 0);
   const low = [];
   st.groups.forEach(g => g.items.forEach(i => { if (i.min > 0 && i.qty < i.min) low.push({ ...i, group: g.group }); }));
   return `
     <div class="rep-note" style="margin:0 0 12px">Стан на ${new Date().toLocaleDateString('uk-UA',{day:'2-digit',month:'2-digit',year:'numeric'})}, не залежить від обраного періоду.</div>
     <table class="fin-table fx fx-stock">
       <thead><tr><th>Група</th><th>Позицій у наявності</th><th>Вага</th><th>Частка / ціна</th><th>Вартість</th></tr></thead>
-      <tbody class="sg-body">${groups.map((g, gi) => g.group === AG ? '' : `<tr class="sg-head" data-sgh="${gi}" onclick="toggleStockGroup(${gi})">
+      <tbody class="sg-body">${groups.map((g, gi) => `<tr class="sg-head" data-sgh="${gi}" onclick="toggleStockGroup(${gi})">
         <td><span class="sg-arrow"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3.5 2l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${g.group}</td><td class="muted">${g.items.filter(i => i.qty > 0.0005).length} з ${g.items.length}</td><td>${fmtKgRep(stockKg(g.items))}</td>
         <td><div class="share"><span class="bar"><i style="width:${total > 0 ? g.value/total*100 : 0}%"></i></span>${fmtPct(total > 0 ? g.value/total : 0)}</div></td><td>${fmtMoney(g.value)}</td>
       </tr>${[...g.items].sort((a, b) => ABC.compare(a.name, b.name)).map(i => `<tr class="sg-item${i.qty > 0.0005 ? '' : ' zero'}" data-sg="${gi}">
         <td>${escHtml(i.name)}${i.note ? `<span class="muted"> · ${i.note}</span>` : ''}</td><td></td><td class="muted">${fmtQty(i.qty, i.unit)} ${i.unit}</td><td class="muted">${i.cpk ? fmtMoney(i.cpk) + '/' + (i.unit === 'г' ? 'кг' : i.unit) : '–'}</td><td>${fmtMoney(i.value)}</td>
       </tr>`).join('')}`).join('')}
-      <tr class="tot hl"><td>Разом запаси</td><td></td><td>${fmtKgRep(groups.filter(g => g.group !== AG).reduce((t, g) => t + stockKg(g.items), 0))}</td><td></td><td>${fmtMoney(total)}</td></tr>
-      ${groups.map((g, gi) => g.group !== AG ? '' : `<tr class="sg-head" data-sgh="${gi}" onclick="toggleStockGroup(${gi})">
-        <td><span class="sg-arrow"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3.5 2l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${g.group}</td><td class="muted">${g.items.filter(i => i.qty > 0.0005).length} з ${g.items.length}</td><td>${fmtKgRep(stockKg(g.items))}</td>
-        <td class="muted">не входить у запаси</td><td>${fmtMoney(g.value)}</td>
-      </tr>${[...g.items].sort((a, b) => ABC.compare(a.name, b.name)).map(i => `<tr class="sg-item${i.qty > 0.0005 ? '' : ' zero'}" data-sg="${gi}">
-        <td>${escHtml(i.name)}${i.note ? `<span class="muted"> · ${i.note}</span>` : ''}</td><td></td><td class="muted">${fmtQty(i.qty, i.unit)} ${i.unit}</td><td class="muted">${i.cpk ? fmtMoney(i.cpk) + '/' + (i.unit === 'г' ? 'кг' : i.unit) : '–'}</td><td>${fmtMoney(i.value)}</td>
-      </tr>`).join('')}`).join('')}
-
+      <tr class="tot hl"><td>Разом запаси</td><td></td><td>${fmtKgRep(groups.reduce((t, g) => t + stockKg(g.items), 0))}</td><td></td><td>${fmtMoney(total)}</td></tr>
       </tbody>
     </table>
     <div class="rep-sec-title">Найдорожчі позиції за вартістю</div>
@@ -6215,7 +6209,7 @@ function reportAging() {
     : '<div class="log-empty">За цей період партій не завершувалось</div>'}`;
 }
 
-// Розгортання групи у звіті «Оцінка запасів»
+// Розгортання групи у звіті «Оцінка складу»
 function toggleStockGroup(i) {
   document.querySelectorAll(`#repBody tr[data-sg="${i}"]`).forEach(tr => tr.classList.toggle('open'));
   document.querySelector(`#repBody tr[data-sgh="${i}"]`)?.classList.toggle('open');
@@ -6226,7 +6220,7 @@ const REPORTS = [
   { id: 'abc',     title: 'ABC-аналіз асортименту',       fn: reportABC },
   { id: 'clients', title: 'Аналіз клієнтів',              fn: reportClients },
   { id: 'cash',    title: 'Рух коштів',                   fn: reportCash },
-  { id: 'stock',   title: 'Оцінка запасів',               fn: reportStock },
+  { id: 'stock',   title: 'Оцінка складу',               fn: reportStock },
   { id: 'opex',    title: 'Реєстр операційних витрат',    fn: reportOpexRegister },
   { id: 'moves',   title: 'Рух позиції',                  fn: reportMoves },
   { id: 'aging',   title: 'Витримка',                     fn: reportAging },
@@ -6324,9 +6318,9 @@ function renderReportCards() {
     { id: 'cash', lbl: 'Рух коштів', val: signed(S.cashNet), cls: S.cashNet < 0 ? 'down' : '',
       sub: `надійшло ${fmtMoney(p.revenue)} · сплачено ${fmtMoney(S.purchases + p.opex)}` },
     repFocus ? (() => { const it = S.st.groups.flatMap(g => g.items).find(i => i.key === repFocus) || { qty: 0, value: 0, unit: 'кг' };
-        return { id: 'stock', lbl: 'Запаси', val: fmtMoney(it.value), sub: `на складі ${fmtQty(it.qty, it.unit)} ${it.unit}` }; })()
-    : { id: 'stock', lbl: 'Запаси', val: fmtMoney(S.st.total),
-      sub: (() => { const kg = fmtKgRep(stockKg(S.st.groups.flatMap(g => g.items))); return S.low ? `${kg} · <span class="down">${S.low} ${plural(S.low, 'позиція', 'позиції', 'позицій')} нижче мінімуму</span>` : `${kg} на сьогодні`; })() },
+        return { id: 'stock', lbl: 'Склад', val: fmtMoney(it.value), sub: `на складі ${fmtQty(it.qty, it.unit)} ${it.unit}` }; })()
+    : { id: 'stock', lbl: 'Склад', val: fmtMoney(S.st.total + agingTot().value),
+      sub: (() => { const kg = fmtKgRep(stockKg(S.st.groups.flatMap(g => g.items)) + agingTot().kg); return S.low ? `${kg} · <span class="down">${S.low} ${plural(S.low, 'позиція', 'позиції', 'позицій')} нижче мінімуму</span>` : `${kg} на сьогодні`; })() },
     { id: 'opex', lbl: 'Витрати', val: fmtMoney(p.opex),
       sub: S.topCat ? `найбільше: ${opexCat(S.topCat[0]).label} · ${fmtPct(p.opex > 0 ? S.topCat[1] / p.opex : 0)}` : 'витрат немає',
       extra: repDelta(p.opex, pp?.opex, true) },
@@ -6356,7 +6350,7 @@ function kpiHtml() {
     cell('Операційні витрати', fmtMoney(p.opex), p.writeoffs > 0 ? '+ списання ' + fmtMoney(p.writeoffs) : '', repDelta(p.opex, pp?.opex, true)),
     cell('Чистий прибуток', fmtMoney(p.net), p.revenue > 0 ? 'рентаб. ' + fmtPct(p.net / p.revenue) : '', repDelta(p.net, pp?.net), p.net < 0 ? 'down' : ''),
     cell('Відвантажено', fmtKgRep(p.kg), p.kg > 0 ? fmtMoney(p.revenue / p.kg) + '/кг' : ''),
-    cell('Запаси', fmtMoney(st.total), fmtKgRep(stockKg(st.groups.flatMap(g => g.items))) + ' на сьогодні'),
+    cell('Склад', fmtMoney(st.total + agingTot().value), fmtKgRep(stockKg(st.groups.flatMap(g => g.items)) + agingTot().kg) + ' на сьогодні'),
   ].join('');
 }
 
