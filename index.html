@@ -1578,6 +1578,11 @@ html body .sklad-subnav,html body .chip-seg{padding:3px!important;}
   html body .sklad-subnav .sklad-sub-btn,html body #tab-recipes .chip-seg > .filter-chip{font-size:12.5px!important;padding:5px 10px!important;line-height:18px!important;}
   html body #tab-recipes .chip-seg > .filter-chip.chip-deleted{font-size:0!important;padding:5px 9px 5px 8px!important;}
 }
+/* Однакова висота другого рядка: «Асортимент» = «Склад» */
+html body .sklad-subnav .sklad-sub-btn,html body .chip-seg > .filter-chip{height:30px!important;min-height:30px!important;display:inline-flex!important;align-items:center;justify-content:center;box-sizing:border-box;padding-top:0!important;padding-bottom:0!important;}
+@media (max-width:640px){html body .sklad-subnav .sklad-sub-btn,html body .chip-seg > .filter-chip{height:28px!important;min-height:28px!important;}}
+html body .sklad-subnav,html body .chip-seg{height:36px!important;min-height:36px!important;box-sizing:border-box;align-items:center;}
+@media (max-width:640px){html body .sklad-subnav,html body .chip-seg{height:34px!important;min-height:34px!important;}}
 </style>
 <script>
 // ── Вхід за паролем ──
