@@ -1519,11 +1519,11 @@ html,body{max-width:100%;overflow-x:hidden;overflow-x:clip;-webkit-text-size-adj
   #tab-recipes .filter-chips{display:flex!important;flex-wrap:wrap!important;align-items:center;row-gap:10px;column-gap:6px;}
   #tab-recipes .filter-chips .ls-seg{order:-3;flex:0 0 auto;margin:0!important;}
   #tab-recipes .filter-chips #hdrRecipeActions{order:-2;flex:1 0 calc(100% - 132px)!important;width:auto!important;min-width:0;margin:0!important;}
-  #tab-recipes .filter-chips > .filter-chip:not(.base-chip){order:0;height:30px!important;min-height:30px!important;padding:0 10px!important;font-size:12.5px!important;flex:0 0 auto;white-space:nowrap;}
-  #tab-recipes .filter-chips > .filter-chip.chip-deleted:not(.base-chip){font-size:0!important;padding:0 9px 0 8px!important;gap:2px;display:inline-flex;align-items:center;margin-left:auto!important;}
-  #tab-recipes .filter-chips > .chip-deleted[style*="none"]{display:none!important;}
-  #tab-recipes .filter-chips > .chip-deleted::before{content:"";width:16px;height:16px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2'/%3E%3C/svg%3E") center/16px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2'/%3E%3C/svg%3E") center/16px no-repeat;}
-  #tab-recipes .filter-chips > .chip-deleted .chip-cnt{font-size:10.5px;line-height:16px;min-width:16px;padding:0 4px;margin-left:3px;}
+  #tab-recipes .chip-seg > .filter-chip:not(.base-chip){order:0;height:30px!important;min-height:30px!important;padding:0 10px!important;font-size:12.5px!important;flex:0 0 auto;white-space:nowrap;}
+  #tab-recipes .chip-seg > .filter-chip.chip-deleted:not(.base-chip){font-size:0!important;padding:0 9px 0 8px!important;gap:2px;display:inline-flex;align-items:center;margin-left:auto!important;}
+  #tab-recipes .chip-seg > .chip-deleted[style*="none"]{display:none!important;}
+  #tab-recipes .chip-seg > .chip-deleted::before{content:"";width:16px;height:16px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2'/%3E%3C/svg%3E") center/16px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2'/%3E%3C/svg%3E") center/16px no-repeat;}
+  #tab-recipes .chip-seg > .chip-deleted .chip-cnt{font-size:10.5px;line-height:16px;min-width:16px;padding:0 4px;margin-left:3px;}
   #hdrRecipeActions .chip-pdf{height:44px!important;}
 }
 /* Однакова ширина розкритого пошуку на телефоні: асортимент, склад, звіти */
@@ -1543,6 +1543,41 @@ html,body{max-width:100%;overflow-x:hidden;overflow-x:clip;-webkit-text-size-adj
 #tab-fin .kpi,#tab-fin .wc-card,#tab-fin .total-card{text-align:center!important;align-items:center!important;}
 #tab-fin .kpi > *,#tab-fin .wc-card > *,#tab-fin .total-card > *{text-align:center!important;justify-content:center;}
 .fx-cash th:not(:first-child),.fx-cash td:not(:first-child){text-align:center!important;}
+/* ═══ Варіант A «Скло» – перший і другий рядок на всіх сторінках ═══ */
+html body .tab-nav{background:rgba(255,255,255,.55)!important;-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:1px solid rgba(255,255,255,.9)!important;box-shadow:0 10px 30px rgba(0,0,0,.07),inset 0 1px 0 #fff!important;}
+html body .tab-nav .tab-btn.active{background:#fff!important;color:#000!important;box-shadow:0 2px 10px rgba(0,0,0,.12)!important;}
+html body .sklad-subnav .sklad-sub-btn.active{background:#fff!important;color:#000!important;box-shadow:0 2px 8px rgba(0,0,0,.12)!important;}
+/* Фільтри асортименту – такий самий сегментований рядок, як підвкладки складу */
+.chip-seg{display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:rgba(118,118,128,.12);flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;}
+.chip-seg::-webkit-scrollbar{display:none;}
+html body .chip-seg > .filter-chip{flex:1 1 0;justify-content:center;border:0!important;background:transparent!important;color:var(--text1)!important;box-shadow:none!important;border-radius:999px!important;padding:7px 16px!important;height:auto!important;min-height:0!important;font-size:14px!important;font-weight:400!important;white-space:nowrap;line-height:20px;}
+html body .chip-seg > .filter-chip.active{background:#fff!important;color:#000!important;box-shadow:0 3px 8px rgba(0,0,0,.08),0 0 1px rgba(0,0,0,.04)!important;}
+html body .chip-seg > .filter-chip.active .chip-cnt{background:var(--surface2);color:var(--text2);}
+#tab-recipes .filter-chips .ls-seg{flex:0 0 auto;}
+@media (max-width:640px){
+  #tab-recipes .filter-chips .chip-seg{order:0;flex:1 1 100%;}
+  html body #tab-recipes .chip-seg > .filter-chip{flex:1 1 auto;padding:6px 10px!important;font-size:13px!important;line-height:18px;}
+  html body #tab-recipes .chip-seg > .filter-chip.chip-deleted{flex:0 0 auto;font-size:0!important;padding:6px 9px 6px 8px!important;display:inline-flex;align-items:center;}
+  html body .sklad-subnav .sklad-sub-btn{font-size:13px!important;padding:6px 12px!important;line-height:18px;}
+}
+/* Екран входу – нижча «пігулка» */
+.lock-pill,.lock-pill .lock-icon,.lock-pill .lock-inp{height:46px!important;}
+.lock-pill{width:46px;}
+.lock-pill .lock-icon{flex:0 0 46px!important;width:46px!important;}
+.lock-pill .lock-inp{padding-right:46px!important;}
+.lock-card.open .lock-pill{width:100%!important;}
+@media (min-width:641px){html body .chip-seg > .filter-chip{line-height:24px!important;}}
+/* Ієрархія: перший рядок (вкладки) – «заголовок», другий (підвкладки/фільтри) – «підзаголовок» */
+html body .tab-nav .tab-btn{font-size:17px!important;font-weight:400!important;padding:10px 20px!important;letter-spacing:-.01em;}
+html body .tab-nav{padding:4px!important;}
+html body .tab-nav .tab-btn.tab-icon svg{width:19px;height:19px;}
+html body .sklad-subnav .sklad-sub-btn,html body .chip-seg > .filter-chip{font-size:13px!important;font-weight:400!important;padding:5px 14px!important;line-height:20px!important;}
+html body .sklad-subnav,html body .chip-seg{padding:3px!important;}
+@media (max-width:640px){
+  html body .tab-nav .tab-btn{font-size:16px!important;padding:9px 16px!important;}
+  html body .sklad-subnav .sklad-sub-btn,html body #tab-recipes .chip-seg > .filter-chip{font-size:12.5px!important;padding:5px 10px!important;line-height:18px!important;}
+  html body #tab-recipes .chip-seg > .filter-chip.chip-deleted{font-size:0!important;padding:5px 9px 5px 8px!important;}
+}
 </style>
 <script>
 // ── Вхід за паролем ──
@@ -1746,11 +1781,13 @@ document.documentElement.classList.add('locked', 'decoy');
 <!-- ══════════════ TAB: РЕЦЕПТИ ══════════════ -->
 <div id="tab-recipes" class="tab-page active">
   <div class="filter-chips">
+    <div class="chip-seg">
     <button class="filter-chip active" id="chipAll" onclick="setRecipeFilter('all')">Всі</button>
     <button class="filter-chip" id="chipPermanent" onclick="setRecipeFilter('permanent')">Постійні смаки</button>
     <button class="filter-chip" id="chipElsewhere" onclick="setRecipeFilter('elsewhere')">Elsewhere</button>
     <button class="filter-chip" id="chipTester" onclick="setRecipeFilter('tester')">Тестер</button>
     <button class="filter-chip chip-deleted" id="chipDeleted" onclick="setRecipeFilter('deleted')" style="display:none">Видалені <span class="chip-cnt" id="trashCnt">0</span></button>
+    </div>
     <span class="ls-seg"><button class="filter-chip base-chip" id="chipLight" onclick="setBaseFilter('light')" title="Рецепти на Tobacco Base Light">Light</button><button class="filter-chip base-chip" id="chipStrong" onclick="setBaseFilter('dark')" title="Рецепти на Tobacco Base Dark">Strong</button></span>
     <div class="rep-toolbar rec-toolbar" id="hdrRecipeActions"><div class="rep-tb-search rec-search"><label class="mini-search" title="Пошук по асортименту"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="recipeSearch" placeholder="" autocomplete="off" oninput="setRecipeSearch(this.value)"></label></div><div class="rep-tb-right"><div class="pdf-wrap"><button class="ops-btn primary chip-pdf" type="button" onclick="toggleRecPdfMenu(event)" title="PDF"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-2px;margin-right:4px"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>PDF</button><div class="pdf-menu" id="recPdfMenu"><button type="button" onclick="closePopovers();exportCatalogPDF()">Наявність для замовника</button><button type="button" onclick="closePopovers();exportTechSheetPDF()">Технологічний бланк</button></div></div></div></div>
   </div>
