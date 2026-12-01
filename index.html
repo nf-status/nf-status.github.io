@@ -1583,12 +1583,7 @@ html body .sklad-subnav .sklad-sub-btn,html body .chip-seg > .filter-chip{height
 @media (max-width:640px){html body .sklad-subnav .sklad-sub-btn,html body .chip-seg > .filter-chip{height:28px!important;min-height:28px!important;}}
 html body .sklad-subnav,html body .chip-seg{height:36px!important;min-height:36px!important;box-sizing:border-box;align-items:center;}
 @media (max-width:640px){html body .sklad-subnav,html body .chip-seg{height:34px!important;min-height:34px!important;}}
-/* «Видалені» – окрема кнопка поруч зі смугою фільтрів */
-html body #tab-recipes .filter-chips > .chip-deleted{flex:0 0 auto;height:36px!important;min-height:36px!important;padding:0 14px!important;border:0!important;border-radius:999px!important;background:rgba(118,118,128,.12)!important;color:var(--text1)!important;box-shadow:none!important;font-size:13px!important;display:inline-flex;align-items:center;gap:6px;}
-html body #tab-recipes .filter-chips > .chip-deleted[style*="none"]{display:none!important;}
-html body #tab-recipes .filter-chips > .chip-deleted.active{background:#1C1C1E!important;color:#fff!important;}
-html body #tab-recipes .filter-chips > .chip-deleted .chip-cnt{margin-left:0;}
-html body #tab-recipes .filter-chips > .chip-deleted.active .chip-cnt{background:rgba(255,255,255,.2);color:#fff;}
+/* «Видалені» – на телефоні окрема кнопка поруч зі смугою фільтрів */
 @media (max-width:640px){
   html body #tab-recipes .filter-chips .chip-seg{flex:0 1 auto!important;min-width:0;}
   html body #tab-recipes .filter-chips > .chip-deleted{margin-left:auto!important;}
@@ -1596,6 +1591,19 @@ html body #tab-recipes .filter-chips > .chip-deleted.active .chip-cnt{background
   html body #tab-recipes .filter-chips > .chip-deleted{order:0;height:34px!important;min-height:34px!important;width:auto;padding:0 10px 0 9px!important;font-size:0!important;gap:3px;}
   html body #tab-recipes .filter-chips > .chip-deleted::before{content:"";width:16px;height:16px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2'/%3E%3C/svg%3E") center/16px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2'/%3E%3C/svg%3E") center/16px no-repeat;}
   html body #tab-recipes .filter-chips > .chip-deleted .chip-cnt{font-size:10.5px;line-height:16px;min-width:16px;padding:0 4px;}
+}
+@media (max-width:640px){
+html body #tab-recipes .filter-chips > .chip-deleted{flex:0 0 auto;height:36px!important;min-height:36px!important;padding:0 14px!important;border:0!important;border-radius:999px!important;background:rgba(118,118,128,.12)!important;color:var(--text1)!important;box-shadow:none!important;font-size:13px!important;display:inline-flex;align-items:center;gap:6px;}
+html body #tab-recipes .filter-chips > .chip-deleted[style*="none"]{display:none!important;}
+html body #tab-recipes .filter-chips > .chip-deleted.active{background:#fff!important;color:#000!important;box-shadow:inset 0 0 0 3px rgba(118,118,128,.12),0 3px 8px rgba(0,0,0,.08)!important;}
+html body #tab-recipes .filter-chips > .chip-deleted .chip-cnt{margin-left:0;}
+html body #tab-recipes .filter-chips > .chip-deleted.active .chip-cnt{background:var(--surface2);color:var(--text2);}
+}
+/* На комп'ютері «Видалені» – всередині смуги фільтрів */
+@media (min-width:641px){html body .chip-seg > .chip-deleted[style*="none"]{display:none!important;}}
+@media (max-width:640px){
+  html body #tab-recipes .filter-chips > .chip-deleted{height:34px!important;min-height:34px!important;padding:0 10px 0 9px!important;font-size:0!important;gap:3px;margin-left:auto!important;}
+  html body #tab-recipes .filter-chips > .chip-deleted .chip-cnt{font-size:10.5px!important;line-height:16px;min-width:16px;padding:0 4px;}
 }
 </style>
 <script>
@@ -9068,6 +9076,21 @@ document.addEventListener('touchmove', e => {
     setTimeout(() => { const i = box.querySelector('input'); box.classList.toggle('has-q', !!i.value.trim()); if (!i.value.trim() && document.activeElement !== i) box.classList.remove('open'); }, 120);
   });
   document.addEventListener('input', e => { const box = e.target.closest && e.target.closest('#hdrRecipeActions .rec-search'); if (box) box.classList.toggle('has-q', !!e.target.value.trim()); });
+})();
+</script>
+<script>
+// «Видалені»: на комп'ютері всередині смуги фільтрів, на телефоні – окрема кнопка
+(function () {
+  const mq = window.matchMedia('(max-width:640px)');
+  function place() {
+    const b = document.getElementById('chipDeleted'), seg = document.querySelector('#tab-recipes .chip-seg');
+    if (!b || !seg) return;
+    if (mq.matches) { if (b.parentElement === seg) seg.after(b); }
+    else if (b.parentElement !== seg) seg.appendChild(b);
+  }
+  place();
+  mq.addEventListener ? mq.addEventListener('change', place) : mq.addListener(place);
+  document.addEventListener('DOMContentLoaded', place);
 })();
 </script>
 </body>
