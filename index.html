@@ -6344,7 +6344,7 @@ window.addEventListener('popstate', e => {
 });
 function navInit() { try { history.replaceState(navCurrent(), ''); } catch (e) {} }
 
-// Свайп на сенсорному екрані: вліво – назад, вправо – вперед
+// Свайп на сенсорному екрані: лише вліво – назад (свайп вправо вимкнено)
 (function () {
   let sx = 0, sy = 0, st = 0, skip = true;
   const noSwipe = el => el.closest('input,textarea,select,.rep-cards,.ss-pop,.ss,.tab-nav,.filter-chips,.sklad-sub,.fin-table,.rm-table,.ui-dlg-wrap,canvas,.pf-pop,#lockScreen,#decoyScreen,.stages-top input');
@@ -6358,7 +6358,7 @@ function navInit() { try { history.replaceState(navCurrent(), ''); } catch (e) {
     if (skip) return;
     const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
     if (Date.now() - st > 700 || Math.abs(dx) < 80 || Math.abs(dx) < Math.abs(dy) * 2) return;
-    if (dx < 0) history.back(); else history.forward();
+    if (dx < 0) history.back();
   }, { passive: true });
 })();
 
