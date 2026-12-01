@@ -1590,7 +1590,9 @@ html body #tab-recipes .filter-chips > .chip-deleted.active{background:#1C1C1E!i
 html body #tab-recipes .filter-chips > .chip-deleted .chip-cnt{margin-left:0;}
 html body #tab-recipes .filter-chips > .chip-deleted.active .chip-cnt{background:rgba(255,255,255,.2);color:#fff;}
 @media (max-width:640px){
-  html body #tab-recipes .filter-chips .chip-seg{flex:1 1 calc(100% - 64px)!important;min-width:0;}
+  html body #tab-recipes .filter-chips .chip-seg{flex:0 1 auto!important;min-width:0;}
+  html body #tab-recipes .filter-chips > .chip-deleted{margin-left:auto!important;}
+  html body #tab-recipes .chip-seg > .filter-chip{flex:0 0 auto!important;}
   html body #tab-recipes .filter-chips > .chip-deleted{order:0;height:34px!important;min-height:34px!important;width:auto;padding:0 10px 0 9px!important;font-size:0!important;gap:3px;}
   html body #tab-recipes .filter-chips > .chip-deleted::before{content:"";width:16px;height:16px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2'/%3E%3C/svg%3E") center/16px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2'/%3E%3C/svg%3E") center/16px no-repeat;}
   html body #tab-recipes .filter-chips > .chip-deleted .chip-cnt{font-size:10.5px;line-height:16px;min-width:16px;padding:0 4px;}
