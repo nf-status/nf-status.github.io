@@ -1605,6 +1605,11 @@ html body #tab-recipes .filter-chips > .chip-deleted.active .chip-cnt{background
   html body #tab-recipes .filter-chips > .chip-deleted{height:34px!important;min-height:34px!important;padding:0 10px 0 9px!important;font-size:0!important;gap:3px;margin-left:auto!important;}
   html body #tab-recipes .filter-chips > .chip-deleted .chip-cnt{font-size:10.5px!important;line-height:16px;min-width:16px;padding:0 4px;}
 }
+/* Комп'ютер: пошук «Асортимент» = «Звіти» (висота й ширина, незалежно від браузера) */
+@media (min-width:641px){
+  #hdrRecipeActions .rec-search,#hdrReportActions #repPosPick{flex:0 1 234px!important;width:234px!important;max-width:234px!important;}
+  #hdrRecipeActions .rec-search .mini-search,#hdrReportActions #repPosPick .ss-btn{box-sizing:border-box!important;height:34px!important;min-height:34px!important;max-height:34px!important;width:100%!important;}
+}
 </style>
 <script>
 // ── Вхід за паролем ──
