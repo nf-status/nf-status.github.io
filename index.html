@@ -1618,6 +1618,14 @@ html body #hdrRecipeActions .rec-search.has-q .mini-search{box-shadow:inset 0 0 
 .tab-btn:focus:not(:focus-visible){outline:none!important;box-shadow:none;}
 /* Вимкнути системний свайп вправо (назад/вперед браузера) – залишається лише свайп вліво додатку */
 @media (max-width:640px),(pointer:coarse){html,body{overscroll-behavior-x:none;}}
+/* Сегментовані перемикачі – стиль як на референсі: світло-сірий трек, білий «повзунок» з тонкою рамкою */
+html body .chip-seg,html body .sklad-subnav,html body .ls-seg{background:#EFEFF0!important;box-shadow:none!important;border:0!important;}
+html body .chip-seg > .filter-chip,html body .sklad-subnav .sklad-sub-btn,html body .ls-seg .filter-chip{color:#6E6E73!important;background:transparent!important;box-shadow:none!important;border:0!important;}
+html body .chip-seg > .filter-chip.active,html body .sklad-subnav .sklad-sub-btn.active,html body .ls-seg .filter-chip.active{background:#fff!important;color:#1C1C1E!important;box-shadow:inset 0 0 0 1px #E3E3E6,0 1px 4px rgba(0,0,0,.06)!important;}
+@media (max-width:640px){
+  html body #tab-recipes .filter-chips > .chip-deleted{background:#EFEFF0!important;color:#6E6E73!important;}
+  html body #tab-recipes .filter-chips > .chip-deleted.active{background:#fff!important;color:#1C1C1E!important;box-shadow:inset 0 0 0 1px #E3E3E6,0 1px 4px rgba(0,0,0,.06)!important;}
+}
 </style>
 <script>
 // ── Вхід за паролем ──
