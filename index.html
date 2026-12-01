@@ -1583,6 +1583,18 @@ html body .sklad-subnav .sklad-sub-btn,html body .chip-seg > .filter-chip{height
 @media (max-width:640px){html body .sklad-subnav .sklad-sub-btn,html body .chip-seg > .filter-chip{height:28px!important;min-height:28px!important;}}
 html body .sklad-subnav,html body .chip-seg{height:36px!important;min-height:36px!important;box-sizing:border-box;align-items:center;}
 @media (max-width:640px){html body .sklad-subnav,html body .chip-seg{height:34px!important;min-height:34px!important;}}
+/* «Видалені» – окрема кнопка поруч зі смугою фільтрів */
+html body #tab-recipes .filter-chips > .chip-deleted{flex:0 0 auto;height:36px!important;min-height:36px!important;padding:0 14px!important;border:0!important;border-radius:999px!important;background:rgba(118,118,128,.12)!important;color:var(--text1)!important;box-shadow:none!important;font-size:13px!important;display:inline-flex;align-items:center;gap:6px;}
+html body #tab-recipes .filter-chips > .chip-deleted[style*="none"]{display:none!important;}
+html body #tab-recipes .filter-chips > .chip-deleted.active{background:#1C1C1E!important;color:#fff!important;}
+html body #tab-recipes .filter-chips > .chip-deleted .chip-cnt{margin-left:0;}
+html body #tab-recipes .filter-chips > .chip-deleted.active .chip-cnt{background:rgba(255,255,255,.2);color:#fff;}
+@media (max-width:640px){
+  html body #tab-recipes .filter-chips .chip-seg{flex:1 1 calc(100% - 64px)!important;min-width:0;}
+  html body #tab-recipes .filter-chips > .chip-deleted{order:0;height:34px!important;min-height:34px!important;width:auto;padding:0 10px 0 9px!important;font-size:0!important;gap:3px;}
+  html body #tab-recipes .filter-chips > .chip-deleted::before{content:"";width:16px;height:16px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2'/%3E%3C/svg%3E") center/16px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2'/%3E%3C/svg%3E") center/16px no-repeat;}
+  html body #tab-recipes .filter-chips > .chip-deleted .chip-cnt{font-size:10.5px;line-height:16px;min-width:16px;padding:0 4px;}
+}
 </style>
 <script>
 // ── Вхід за паролем ──
@@ -1791,8 +1803,8 @@ document.documentElement.classList.add('locked', 'decoy');
     <button class="filter-chip" id="chipPermanent" onclick="setRecipeFilter('permanent')">Постійні смаки</button>
     <button class="filter-chip" id="chipElsewhere" onclick="setRecipeFilter('elsewhere')">Elsewhere</button>
     <button class="filter-chip" id="chipTester" onclick="setRecipeFilter('tester')">Тестер</button>
-    <button class="filter-chip chip-deleted" id="chipDeleted" onclick="setRecipeFilter('deleted')" style="display:none">Видалені <span class="chip-cnt" id="trashCnt">0</span></button>
     </div>
+    <button class="filter-chip chip-deleted" id="chipDeleted" onclick="setRecipeFilter('deleted')" style="display:none">Видалені <span class="chip-cnt" id="trashCnt">0</span></button>
     <span class="ls-seg"><button class="filter-chip base-chip" id="chipLight" onclick="setBaseFilter('light')" title="Рецепти на Tobacco Base Light">Light</button><button class="filter-chip base-chip" id="chipStrong" onclick="setBaseFilter('dark')" title="Рецепти на Tobacco Base Dark">Strong</button></span>
     <div class="rep-toolbar rec-toolbar" id="hdrRecipeActions"><div class="rep-tb-search rec-search"><label class="mini-search" title="Пошук по асортименту"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="recipeSearch" placeholder="" autocomplete="off" oninput="setRecipeSearch(this.value)"></label></div><div class="rep-tb-right"><div class="pdf-wrap"><button class="ops-btn primary chip-pdf" type="button" onclick="toggleRecPdfMenu(event)" title="PDF"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-2px;margin-right:4px"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>PDF</button><div class="pdf-menu" id="recPdfMenu"><button type="button" onclick="closePopovers();exportCatalogPDF()">Наявність для замовника</button><button type="button" onclick="closePopovers();exportTechSheetPDF()">Технологічний бланк</button></div></div></div></div>
   </div>
