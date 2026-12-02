@@ -1681,6 +1681,63 @@ html body .chip-seg > .filter-chip.active,html body .sklad-subnav .sklad-sub-btn
 #shipLog.log-wrap{overflow:visible!important;}
 .abc-sum > *{text-align:center!important;align-items:center!important;justify-content:center;}
 .abc-sum > * > *{justify-content:center;text-align:center;}
+/* Техкарта в режимі перегляду: замість вибору з пошуком – просто назва продукту */
+#tab-calc.view-mode .recipe-bar .ss-btn{pointer-events:none!important;background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important;padding:0 4px!important;font-size:20px!important;font-weight:500!important;color:var(--text1)!important;height:auto!important;min-height:0!important;}
+#tab-calc.view-mode .recipe-bar .ss-btn::after,#tab-calc.view-mode .recipe-bar .ss-btn::before,#tab-calc.view-mode .recipe-bar .ss-btn svg{display:none!important;}
+#tab-calc.view-mode .recipe-bar .ss{background:transparent!important;}
+/* Техкарта: назва – окрема картка довжиною як рядок категорії, шестерня – окремо */
+html body #tab-calc .recipe-bar{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;gap:10px;justify-content:space-between;}
+html body #tab-calc .recipe-bar > .ss,html body #tab-calc .recipe-bar > select{flex:0 0 calc(100% - 242px)!important;width:calc(100% - 242px)!important;max-width:none;background:var(--surface)!important;border:1px solid var(--border);border-radius:14px;height:52px;display:flex;align-items:center;padding:0 12px;box-sizing:border-box;}
+html body #tab-calc .recipe-bar #recipeGearWrap .rcp-gear{width:44px;height:44px;border-radius:50%;background:var(--surface)!important;border:1px solid var(--border)!important;}
+@media (max-width:640px){
+  html body #tab-calc .recipe-bar > .ss,html body #tab-calc .recipe-bar > select{flex:1 1 auto!important;width:auto!important;}
+}
+/* Техкарта: назва, опис і категорія – однаковий стиль і довжина */
+html body #tab-calc .recipe-bar > .ss,html body #tab-calc .recipe-bar > select{background:#F2F2F7!important;border:0!important;border-radius:14px!important;height:44px!important;padding:0!important;}
+#tab-calc.view-mode .recipe-bar .ss-btn{font-size:16px!important;font-weight:400!important;padding:10px 14px!important;width:100%;text-align:left;}
+@media (min-width:641px){
+  html body #tab-calc #calcDesc,html body #tab-calc #calcName{width:calc(100% - 242px)!important;max-width:calc(100% - 242px)!important;}
+}
+html body #tab-calc.view-mode .recipe-bar > .ss{background:#F2F2F7!important;}
+html body #tab-calc.view-mode .recipe-bar > .ss .ss-btn{font-size:16px!important;font-weight:400!important;padding:10px 14px!important;color:var(--text1)!important;}
+html body #tab-calc.view-mode .recipe-bar > .ss .ss-btn{height:44px!important;line-height:20px;font-family:inherit;}
+/* ── Техкарта, варіант A: картка-заголовок (перегляд і редагування на місці) ── */
+#tab-calc .recipe-bar{display:none!important;}
+.tk-head{background:#fff;border-radius:20px;padding:20px 22px;margin-bottom:12px;box-shadow:0 0 0 1px rgba(0,0,0,.05);}
+.tkh-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;}
+.tkh-txt{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px;}
+html body #tab-calc .tk-head #calcName{display:block!important;width:100%!important;max-width:none!important;font-size:24px!important;font-weight:600!important;letter-spacing:-.02em;height:auto!important;padding:4px 10px!important;margin:0 0 0 -10px;border:0!important;border-radius:12px!important;background:transparent!important;color:var(--text1)!important;-webkit-text-fill-color:var(--text1);opacity:1!important;box-shadow:none!important;}
+html body #tab-calc .tk-head #calcDesc{display:block;width:100%!important;max-width:none!important;font-size:14.5px!important;color:#6E6E73!important;-webkit-text-fill-color:#6E6E73;line-height:1.4;resize:none;overflow:hidden;min-height:0!important;padding:4px 10px!important;margin:0 0 0 -10px;border:0!important;border-radius:12px!important;background:transparent!important;opacity:1!important;box-shadow:none!important;}
+html body #tab-calc .tk-head.no-desc #calcDesc{display:none!important;}
+html body #tab-calc .tk-head.editing #calcName,html body #tab-calc .tk-head.editing #calcDesc{background:#F2F2F7!important;margin-left:0!important;}
+html body #tab-calc .tk-head.editing #calcName{font-size:20px!important;}
+.tkh-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center;}
+.tkh-tags .rlc-catbadge{margin:0!important;}
+.tkh-meta{display:contents;}
+html body .tk-head .calc-meta-row{display:flex!important;margin:0!important;gap:8px;flex-wrap:wrap;align-items:center;}
+.tk-head:not(.editing) .calc-meta-row > .ss,.tk-head:not(.editing) .calc-meta-row > select{display:none!important;}
+.tk-head.editing .tkh-cat{display:none;}
+html body .tk-head .calc-meta-row > .ss{flex:0 0 220px!important;}
+html body .tk-head .calc-meta-row > .ss .ss-btn{height:30px!important;min-height:30px!important;padding:0 30px 0 12px!important;font-size:12.5px!important;border-radius:999px!important;}
+html body .tk-head .calc-aging{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 4px 0 12px;border-radius:999px;background:#F2F2F7;font-size:12.5px;color:var(--text1);margin:0!important;}
+html body .tk-head .calc-aging span{color:#8E8E93;font-size:12.5px;}
+html body .tk-head .calc-aging i{display:none;}
+html body .tk-head .calc-aging input{width:44px!important;height:24px!important;padding:0 4px!important;text-align:center;background:transparent!important;border:0!important;font-size:12.5px!important;box-shadow:none!important;-webkit-text-fill-color:var(--text1);opacity:1!important;}
+.tk-head.editing .calc-aging input{background:#fff!important;border-radius:999px!important;}
+html body .tk-head .calc-aging em{font-style:normal;font-size:12.5px;color:var(--text1);padding-right:8px;}
+.tkh-actions{margin-left:auto;display:flex;gap:8px;}
+.tk-head:not(.editing) .tkh-actions{display:none;}
+.tkh-gear{flex:none;}
+.tk-head.editing .tkh-gear{display:none;}
+html body .tk-head #recipeGearWrap .rcp-gear{width:38px;height:38px;border:0!important;background:#F2F2F7!important;}
+@media (max-width:640px){.tk-head{padding:16px;border-radius:18px;}html body #tab-calc .tk-head #calcName{font-size:21px!important;}.tkh-actions{width:100%;justify-content:flex-end;}}
+html body .tk-head .calc-aging input::-webkit-outer-spin-button,html body .tk-head .calc-aging input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+html body .tk-head .calc-aging input{-moz-appearance:textfield;}
+html body #tab-calc .tk-head .calc-aging input{width:40px!important;border-radius:8px!important;}
+html body #tab-calc .tk-head.editing .calc-aging input{width:54px!important;height:22px!important;border-radius:8px!important;background:#fff!important;box-shadow:inset 0 0 0 1px #E3E3E6!important;}
+html body #tab-calc #tkHead .calc-meta-row .calc-aging input#calcAging{height:22px!important;min-height:22px!important;max-height:22px!important;line-height:22px!important;padding:0 4px!important;font-size:12.5px!important;}
+html body #tab-calc #tkHead:not(.editing) .calc-meta-row .calc-aging input#calcAging{width:28px!important;background:transparent!important;box-shadow:none!important;}
+html body #tab-calc #tkHead.editing .calc-meta-row .calc-aging input#calcAging{width:52px!important;background:#fff!important;border-radius:8px!important;box-shadow:inset 0 0 0 1px #E3E3E6!important;}
 </style>
 <script>
 // ── Вхід за паролем ──
@@ -1756,6 +1813,7 @@ document.documentElement.classList.add('locked', 'decoy');
     <button class="btn-sm btn-cancel" id="btnCancelEdit" style="display:none" onclick="cancelEditRecipe()">Скасувати</button>
     <button class="btn-sm btn-delete" id="btnDeleteRecipe" style="display:none" onclick="deleteRecipe()">Видалити</button>
   </div>
+  <div id="tkHead" class="tk-head"></div>
   <input id="calcName" class="finp" type="text" placeholder="Назва продукту" autocomplete="off" style="display:block;width:100%;margin-bottom:8px;">
   <textarea id="calcDesc" class="finp" rows="1" placeholder="Опис рецепту..." style="display:block;width:100%;margin-bottom:8px;padding:8px 10px;font-size:13px;min-height:36px;" oninput="this.style.height='auto';this.style.height=Math.max(36,this.scrollHeight)+'px'"></textarea>
   <div class="calc-meta-row">
@@ -4437,8 +4495,30 @@ function applyCalcMode() {
     if (el.readOnly && el.tagName === 'INPUT') return;           // фіксовані ціни
     if (el.disabled !== view) el.disabled = view;
   });
+  renderTkHead(view);
 }
-function startEditRecipe() { setCalcEditMode(true); }
+// Варіант A: картка-заголовок техкарти – і для перегляду, і для редагування (поля редагуються на місці)
+function buildTkHead() {
+  const h = gn('tkHead'); if (!h || h.dataset.built) return;
+  h.dataset.built = '1';
+  h.innerHTML = `<div class="tkh-top"><div class="tkh-txt"></div><div class="tkh-gear"></div></div>
+    <div class="tkh-tags"><span class="rlc-catbadge tkh-cat"></span><div class="tkh-meta"></div><div class="tkh-actions"></div></div>`;
+  const txt = h.querySelector('.tkh-txt'), gear = h.querySelector('.tkh-gear'), meta = h.querySelector('.tkh-meta'), act = h.querySelector('.tkh-actions');
+  ['calcName', 'calcDesc'].forEach(id => { const e = gn(id); if (e) { e.removeAttribute('style'); txt.appendChild(e); } });
+  const row = document.querySelector('#tab-calc .calc-meta-row'); if (row) meta.appendChild(row);
+  const gw = gn('recipeGearWrap'); if (gw) gear.appendChild(gw);
+  ['btnCancelEdit', 'btnSaveRecipe'].forEach(id => { const e = gn(id); if (e) act.appendChild(e); });
+  const d = gn('calcDesc'); if (d) d.addEventListener('input', () => { d.style.height = 'auto'; d.style.height = d.scrollHeight + 'px'; });
+}
+function renderTkHead(view) {
+  buildTkHead();
+  const h = gn('tkHead'); if (!h) return;
+  h.classList.toggle('editing', !view);
+  const cat = gn('calcCategory')?.value || 'permanent';
+  const b = h.querySelector('.tkh-cat');
+  if (b) { b.className = 'rlc-catbadge tkh-cat ' + (cat === 'elsewhere' ? 'elsw' : cat === 'tester' ? 'tstr' : 'perm'); b.textContent = cat === 'elsewhere' ? 'Elsewhere' : cat === 'tester' ? 'Тестер' : 'Постійні смаки'; }
+  const d = gn('calcDesc'); if (d) { h.classList.toggle('no-desc', view && !d.value.trim()); requestAnimationFrame(() => { d.style.height = 'auto'; d.style.height = d.scrollHeight + 'px'; }); }
+}function startEditRecipe() { setCalcEditMode(true); }
 function cancelEditRecipe() {
   if (!currentRecipeId) return;
   const id = currentRecipeId;
