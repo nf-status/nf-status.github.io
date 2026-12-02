@@ -8739,7 +8739,7 @@ async function exportOrderPDF(oid, withPrices) {
   const title = withPrices ? 'Видаткова накладна' : 'Пакувальний лист';
   const info = [['Отримувач', o.client], ['Телефон', o.phone], ['Доставка', o.delivery]].filter(x => x[1]);
   const blocks = [
-    `<header><h1>${title}</h1><div class="meta">від ${dd(o.date)}</div></header>`,
+    `<header><h1>${title} № ${ordNo(o.no)}</h1><div class="meta">від ${dd(o.date)}</div></header>`,
     info.length ? `<div class="bl-sec"><table><tbody>${info.map(([k, v]) => `<tr><td ${L} style="text-align:left;width:140px;color:#6E6E73">${k}</td><td ${L}><b>${escHtml(v)}</b></td></tr>`).join('')}</tbody></table></div>` : '',
     `<div class="bl-sec"><table><thead><tr><th ${C} style="width:36px;text-align:center">№</th><th ${L}>Найменування</th><th ${C}>Кількість</th>${withPrices ? `<th ${C}>Ціна за кг</th><th ${C}>Сума</th>` : ''}</tr></thead><tbody>
       ${lines.map((s, i) => `<tr><td ${C}>${i + 1}</td><td ${L}>${escHtml(ordName(s.recipeName))}</td><td ${C}>${kgFmt(s.amountKg)}</td>${withPrices ? `<td ${C}>${s.pricePerKg ? m(s.pricePerKg) : '–'}</td><td ${C}>${s.pricePerKg ? m(s.totalSum) : '–'}</td>` : ''}</tr>`).join('')}
@@ -8747,7 +8747,7 @@ async function exportOrderPDF(oid, withPrices) {
     </tbody></table></div>`,
     o.note ? `<div class="bl-sec"><p><span style="color:#6E6E73">Примітка:</span> ${escHtml(o.note)}</p></div>` : '',
   ].filter(Boolean);
-  await blocksToPdf({ blocks, filename: `${title} ${dd(o.date)}${o.client ? ' – ' + o.client : ''}.pdf`.replace(/[\\/:*?"<>|]/g, '.') });
+  await blocksToPdf({ blocks, filename: `${title} № ${ordNo(o.no)}${o.client ? ' – ' + o.client : ''}.pdf`.replace(/[\\/:*?"<>|]/g, '.') });
 }
 
 async function deleteShipment(id) {
