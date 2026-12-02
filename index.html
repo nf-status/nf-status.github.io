@@ -1626,6 +1626,47 @@ html body .chip-seg > .filter-chip.active,html body .sklad-subnav .sklad-sub-btn
   html body #tab-recipes .filter-chips > .chip-deleted{background:#EFEFF0!important;color:#6E6E73!important;}
   html body #tab-recipes .filter-chips > .chip-deleted.active{background:#fff!important;color:#1C1C1E!important;box-shadow:inset 0 0 0 1px #E3E3E6,0 1px 4px rgba(0,0,0,.06)!important;}
 }
+/* ── Замовлення ── */
+.ord-head,.ord-line{display:grid;grid-template-columns:minmax(0,1fr) 110px 110px 96px 28px;gap:8px;align-items:center;}
+.ord-head{font-size:11.5px;color:var(--text3);padding:0 2px 6px;}
+.ord-head span:nth-child(n+2){text-align:center;}
+.ord-line{margin-bottom:8px;}
+.ord-line .finp{height:36px;}
+.ord-line .ol-kg,.ord-line .ol-price{text-align:center;}
+.ord-line .ol-sum{text-align:center;font-size:13px;color:var(--text2);font-variant-numeric:tabular-nums;}
+.ord-line.short .ol-kg{box-shadow:inset 0 0 0 1.5px var(--red)!important;color:var(--red);}
+.ord-line .ol-del{background:none;border:0;color:var(--text3);font-size:17px;cursor:pointer;padding:0;}
+.ord-add{width:100%;height:38px;border:1px dashed rgba(60,60,67,.25);border-radius:999px;background:transparent;color:var(--text1);font-size:13.5px;cursor:pointer;margin-top:2px;}
+.ord-add:hover{background:#fff;}
+.ord-entry{align-items:start!important;}
+.ord-entry .log-date{padding-top:1px;}
+.ord-no{font-weight:600;margin-right:2px;}
+.ord-sub{margin-top:6px;display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--text2);}
+.ord-sub div{display:flex;justify-content:space-between;gap:10px;max-width:420px;}
+.log-pdf{background:none;border:0;color:var(--text3);cursor:pointer;padding:2px;display:inline-flex;}
+.log-pdf:hover{color:var(--text1);}
+.ord-pdf{position:relative;}
+.ord-pdf .pdf-menu{min-width:240px;}
+@media (max-width:640px){
+  .ord-head{display:none;}
+  .ord-line{grid-template-columns:1fr 1fr 64px 22px;grid-template-areas:"item item item del" "kg price sum sum";row-gap:6px;padding:10px;border-radius:14px;background:var(--surface2,#F4F4F6);}
+  .ord-line .ol-item{grid-area:item;}
+  .ord-line .ol-kg{grid-area:kg;} .ord-line .ol-price{grid-area:price;} .ord-line .ol-sum{grid-area:sum;text-align:right;}
+  .ord-line .ol-del{grid-area:del;}
+  .ord-line .ol-kg::placeholder{content:"кг";}
+}
+.ord-warn{display:block!important;white-space:normal;}
+.ord-line .ss,.ord-line .ss-btn{width:100%;min-width:0;}
+@media (max-width:640px){
+  .ord-line{background:#fff!important;box-shadow:inset 0 0 0 1px var(--border);}
+}
+@media (max-width:640px){.ord-line > .ss{grid-area:item;}}
+.ord-warn .p-after{white-space:normal!important;text-align:left!important;display:block;}
+@media (max-width:640px){
+  .log-entry.ord-entry{grid-template-columns:46px minmax(0,1fr)!important;row-gap:6px;}
+  .ord-entry .log-right{grid-column:2;justify-content:space-between!important;}
+  .ord-entry .ord-sub div{max-width:none;}
+}
 </style>
 <script>
 // ── Вхід за паролем ──
@@ -1931,28 +1972,32 @@ document.documentElement.classList.add('locked', 'decoy');
     <!-- Page: Відвантаження -->
     <div class="sklad-subpage" id="sklPage-vidvantazhennia">
     <div class="ops-box">
-      <div class="ops-title"><span>Оформити відвантаження</span></div>
+      <div class="ops-title"><span>Нове замовлення</span></div>
       <div class="g2" style="margin-bottom:10px">
-        <div class="field"><label>Позиція (готова продукція)</label>
-          <select id="shipRecipe" class="finp" style="height:36px;padding:0 8px" onchange="onShipRecipeChange()"></select>
-        </div>
-        <div class="field"><label>Кількість (кг)</label>
-          <input type="number" id="shipKg" class="finp" min="0.001" step="0.001" oninput="updateShipPreview()">
-        </div>
-      </div>
-      <div class="g2" style="margin-bottom:10px">
-        <div class="field"><label>Ціна продажу (грн/кг)</label>
-          <input type="number" id="shipPrice" class="finp" min="0" step="10" oninput="updateShipPreview()">
+        <div class="field"><label>Клієнт</label>
+          <input type="text" id="shipClient" class="finp" list="clientList" autocomplete="off" placeholder="Ім'я або назва" onchange="onOrderClient()">
+          <datalist id="clientList"></datalist>
         </div>
         <div class="field"><label>Дата відвантаження</label>
           <input type="date" id="shipDate" class="finp">
         </div>
       </div>
-      <div class="field" style="margin-bottom:10px"><label>Клієнт / Примітка</label>
-        <input type="text" id="shipClient" class="finp" placeholder="Необов'язково">
+      <div class="g2" style="margin-bottom:12px">
+        <div class="field"><label>Телефон</label>
+          <input type="tel" id="shipPhone" class="finp" placeholder="Необов'язково">
+        </div>
+        <div class="field"><label>Доставка</label>
+          <input type="text" id="shipDelivery" class="finp" placeholder="Місто, відділення / адреса">
+        </div>
+      </div>
+      <div class="ord-head"><span>Позиція</span><span>Кількість, кг</span><span>Ціна, грн/кг</span><span>Сума</span><span></span></div>
+      <div class="ord-lines" id="shipLines"></div>
+      <button type="button" class="ord-add" onclick="addOrderLine()">+ Додати позицію</button>
+      <div class="field" style="margin:12px 0 10px"><label>Примітка</label>
+        <input type="text" id="shipNote" class="finp" placeholder="Необов'язково">
       </div>
       <div id="shipPreview" style="margin-bottom:10px"></div>
-      <button class="full-action-btn" onclick="flashSave(this, confirmShipment, 'shipments', 'Відвантаження збережено')">✓ Підтвердити відвантаження</button>
+      <button class="full-action-btn" onclick="flashSave(this, confirmOrder, 'shipments', 'Замовлення оформлено')">✓ Оформити замовлення</button>
     </div>
     <div class="ops-box">
       <div class="ops-title"><span>Журнал відвантажень</span><div class="ops-actions"><div class="sx" data-target="shipLog"><input class="sx-inp" type="text" enterkeyhint="search" autocomplete="off" oninput="sxFilter(this)" onkeydown="if(event.key==='Escape')sxClose(this)"><button type="button" class="sx-btn" onclick="sxToggle(this)" title="Пошук" aria-label="Пошук"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div><div class="pf" data-cb="renderShipLog"><button type="button" class="pf-btn" onclick="togglePf(this)" title="Період: весь час" aria-label="Період"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="pf-lbl">Весь час</span></button><div class="pf-pop"><div class="pf-presets"><button type="button" onclick="pfPreset(this,'month')">Цей місяць</button><button type="button" onclick="pfPreset(this,'prev')">Минулий місяць</button><button type="button" onclick="pfPreset(this,'quarter')">Квартал</button><button type="button" onclick="pfPreset(this,'year')">Рік</button><button type="button" onclick="pfPreset(this,'all')">Весь час</button></div><div class="pf-dates"><label><input type="date" id="shipLogFrom" class="finp" onchange="pfChanged(this)"></label><label><input type="date" id="shipLogTo" class="finp" onchange="pfChanged(this)"></label></div></div></div><button type="button" class="sx-dl" onclick="exportJournalPDF('ship')" title="Звіт у PDF за вибраний період" aria-label="PDF"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg></button></div></div>
@@ -3313,7 +3358,7 @@ const DEFAULT_RECIPES = [];   // асортимент наповнюється �
 const DB_KEY = 'zmist_toolkit_v4';
 let DB = { prices: {}, recipes: [], techCards: {}, customTK: [], inventory: {}, finishedGoods: {}, productions: [], shipments: [], auditLog: [], writeoffs: [], receipts: [], invMin: {}, resorting: [], deletedRecipes: [], extraExpenses: [] };
 
-const DB_ARRAY_KEYS  = ['customItems','customTK','productions','shipments','auditLog','writeoffs','receipts','resorting','deletedRecipes','extraExpenses','opexLog','semiProductions'];
+const DB_ARRAY_KEYS  = ['customItems','customTK','productions','shipments','auditLog','writeoffs','receipts','resorting','deletedRecipes','extraExpenses','opexLog','semiProductions','orders'];
 const DB_OBJECT_KEYS = ['inventory','finishedGoods','invMin','fgCost','finSettings'];
 
 // Приводить будь-які дані (localStorage, імпорт, файл) до повної структури DB
@@ -4577,7 +4622,7 @@ function recipeAction(act) {
   if (act === 'edit') startEditRecipe();
   else if (act === 'info') openRecipeInfo(rid);
   else if (act === 'prod') openFormModal('#prodRecipe', 'Нова партія', 'productions', () => { populateProdSelect(); pick('prodRecipe', rid); });
-  else if (act === 'ship') openFormModal('#shipRecipe', 'Відвантаження', 'shipments', () => { populateShipSelect(); pick('shipRecipe', rid); });
+  else if (act === 'ship') openFormModal('#shipLines', 'Нове замовлення', 'shipments', () => { resetOrderForm(rid); });
   else if (act === 'wo') openFormModal('#writeoffItem', 'Списання', 'writeoffs', () => { populateWriteoffSelect(); pick('writeoffItem', 'fg_' + rid); });
   else if (act === 'del') deleteRecipe();
 }
@@ -5673,6 +5718,7 @@ function closePopovers() {
   gn('pdfMenu')?.classList.remove('open');
   gn('recPdfMenu')?.classList.remove('open');
   gn('audPdfMenu')?.classList.remove('open');
+  document.querySelectorAll('.ord-pdf-menu.open').forEach(m => m.classList.remove('open'));
   gn('recipeMenu')?.classList.remove('open');
   closeSS();
 }
@@ -7715,8 +7761,8 @@ function switchSkladPage(page) {
     const _sm=gn('semiDate'); if(_sm&&!_sm.value) _sm.value=today;
   }
   if (page === 'vidvantazhennia') {
-    populateShipSelect(); onShipRecipeChange(); renderShipLog();
-    const _sd=gn('shipDate'); if(_sd&&!_sd.value) _sd.value=today;
+    populateShipSelect(); renderShipLog();
+    const _sd=gn('shipDate'); if(_sd&&!_sd.value) _sd.value=today; { const dl = gn('clientList'); if (dl) dl.innerHTML = Object.keys(ordClients()).sort((a, b) => a.localeCompare(b, 'uk')).map(c => `<option value="${escHtml(c)}">`).join(''); }
   }
   if (page === 'inventaryzatsia') {
     populateAuditGrid();
@@ -8344,91 +8390,213 @@ function renderSemiLog() {
 }
 
 // ── Shipments (Відвантаження) ───────────────────────────────
-function populateShipSelect() {
-  const sel = gn('shipRecipe');
-  if (!sel) return;
-  sel.innerHTML = '<option value="" hidden>Оберіть продукт…</option>' + [...DB.recipes]
-    .sort((a,b) => a.name.localeCompare(b.name,'uk'))
-    .map(r => {
-      const kg = DB.finishedGoods[r.id] || 0;
-      const name = r.name.replace(/^(TK|ТК)\s+/i,'');
-      return `<option value="${r.id}">${name} (${kgFmt(kg)})</option>`;
-    }).join('');
-  sel.selectedIndex = 0;
-}
 
 // Підставляє ціну продажу з картки рецепту
-function onShipRecipeChange() {
-  const recipe = DB.recipes.find(r => r.id === gn('shipRecipe')?.value);
-  const pr = gn('shipPrice');
-  if (recipe && pr) pr.value = recipe.targetPrice ? recipe.targetPrice : '';
-  updateShipPreview();
-}
 
 function shipCostPerKg(recipe) {
   const c = DB.fgCost?.[recipe.id];
   return c != null ? c : calcRecipeCostData(recipe.data).perKg;
 }
 
-function updateShipPreview() {
-  const sel = gn('shipRecipe');
-  const kg = parseFloat(gn('shipKg')?.value) || 0;
-  const price = parseFloat(gn('shipPrice')?.value) || 0;
-  const preview = gn('shipPreview');
-  if (!preview) return;
-  if (!sel || !kg) { preview.innerHTML = ''; return; }
-  const recipe = DB.recipes.find(r => r.id === sel.value);
-  if (!recipe) return;
-  const available = DB.finishedGoods[recipe.id] || 0;
-  const after = available - kg;
-  const total = kg * price;
-  const cogs = shipCostPerKg(recipe) * kg;
-  const margin = total - cogs;
-  preview.innerHTML = `<div class="prod-prev">
-    <div class="prod-prev-row${after < 0 ? ' warn' : ''}">
-      <span class="p-name">Залишок після відвантаження</span>
-      <span class="p-delta">${available.toFixed(2)} → </span>
-      <span class="p-after ${after < 0 ? 'bad' : 'ok'}">${kgFmt(after)}</span>
-    </div>
-    ${price ? `<div class="prod-prev-row"><span class="p-name">Сума відвантаження</span><span></span><span class="p-delta">${Math.round(total).toLocaleString('uk-UA')} ₴</span></div>
-    <div class="prod-prev-row"><span class="p-name">Собівартість</span><span></span><span class="p-delta">${Math.round(cogs).toLocaleString('uk-UA')} ₴</span></div>
-    <div class="prod-prev-row"><span class="p-name">Валовий прибуток</span><span></span><span class="p-after ${margin >= 0 ? 'ok' : 'bad'}">${Math.round(margin).toLocaleString('uk-UA')} ₴${total > 0 ? ' (' + Math.round(margin/total*100) + '%)' : ''}</span></div>` : ''}
+
+
+// ══════════ Замовлення: один клієнт – кілька позицій, накладна PDF ══════════
+function ordRecipes() { return [...DB.recipes].sort((a, b) => a.name.localeCompare(b.name, 'uk')); }
+function ordName(n) { return String(n || '').replace(/^(TK|ТК)\s+/i, ''); }
+function ordLineHTML() {
+  const opts = ordRecipes().map(r => `<option value="${r.id}">${escHtml(ordName(r.name))} (${kgFmt(DB.finishedGoods[r.id] || 0)})</option>`).join('');
+  return `<div class="ord-line">
+    <select class="finp ol-item" onchange="onOrderLineItem(this)"><option value="" hidden>Оберіть продукт…</option>${opts}</select>
+    <input type="number" class="finp ol-kg" min="0.001" step="0.001" inputmode="decimal" placeholder="кг" oninput="updateOrderPreview()">
+    <input type="number" class="finp ol-price" min="0" step="10" inputmode="decimal" placeholder="грн/кг" oninput="updateOrderPreview()">
+    <span class="ol-sum">–</span>
+    <button type="button" class="ol-del" onclick="removeOrderLine(this)" title="Прибрати позицію" aria-label="Прибрати">×</button>
   </div>`;
 }
-
-async function confirmShipment() {
-  const sel = gn('shipRecipe');
-  const kg = parseFloat(gn('shipKg')?.value) || 0;
-  const price = parseFloat(gn('shipPrice')?.value) || 0;
+function addOrderLine(rid) {
+  const box = gn('shipLines'); if (!box) return;
+  box.insertAdjacentHTML('beforeend', ordLineHTML());
+  const ln = box.lastElementChild;
+  if (rid) { const sel = ln.querySelector('.ol-item'); sel.value = rid; sel._ssRefresh && sel._ssRefresh(); onOrderLineItem(sel); }
+  updateOrderPreview();
+  return ln;
+}
+function removeOrderLine(btn) {
+  const box = gn('shipLines'); const ln = btn.closest('.ord-line');
+  if (box.children.length <= 1) { ln.querySelector('.ol-item').value = ''; ln.querySelector('.ol-item')._ssRefresh?.(); ln.querySelector('.ol-kg').value = ''; ln.querySelector('.ol-price').value = ''; }
+  else ln.remove();
+  updateOrderPreview();
+}
+function onOrderLineItem(sel) {
+  const r = DB.recipes.find(x => x.id === sel.value);
+  const pr = sel.closest('.ord-line').querySelector('.ol-price');
+  if (r && pr && !pr.value) pr.value = r.targetPrice || '';
+  updateOrderPreview();
+}
+function ordClients() {
+  const m = {};
+  (DB.orders || []).forEach(o => { if (o.client) m[o.client] = o; });
+  DB.shipments.forEach(s => { if (s.client && !m[s.client]) m[s.client] = { client: s.client }; });
+  return m;
+}
+function onOrderClient() {
+  const c = (gn('shipClient')?.value || '').trim(), o = ordClients()[c];
+  if (!o) return;
+  if (gn('shipPhone') && !gn('shipPhone').value && o.phone) gn('shipPhone').value = o.phone;
+  if (gn('shipDelivery') && !gn('shipDelivery').value && o.delivery) gn('shipDelivery').value = o.delivery;
+}
+function resetOrderForm(rid) {
+  ['shipClient', 'shipPhone', 'shipDelivery', 'shipNote'].forEach(id => { if (gn(id)) gn(id).value = ''; });
+  if (gn('shipDate')) gn('shipDate').value = new Date().toISOString().slice(0, 10);
+  const dl = gn('clientList'); if (dl) dl.innerHTML = Object.keys(ordClients()).sort((a, b) => a.localeCompare(b, 'uk')).map(c => `<option value="${escHtml(c)}">`).join('');
+  const box = gn('shipLines'); if (box) box.innerHTML = '';
+  addOrderLine(rid);
+}
+// сумісність зі старими викликами
+function populateShipSelect() { const box = gn('shipLines'); if (box && !box.children.length) resetOrderForm(); else refreshOrderLineOptions(); }
+function refreshOrderLineOptions() {
+  document.querySelectorAll('#shipLines .ol-item').forEach(sel => {
+    const v = sel.value;
+    sel.innerHTML = '<option value="" hidden>Оберіть продукт…</option>' + ordRecipes().map(r => `<option value="${r.id}">${escHtml(ordName(r.name))} (${kgFmt(DB.finishedGoods[r.id] || 0)})</option>`).join('');
+    sel.value = v; sel._ssRefresh && sel._ssRefresh();
+  });
+}
+function updateShipPreview() { updateOrderPreview(); }
+function readOrderLines() {
+  return [...document.querySelectorAll('#shipLines .ord-line')].map(ln => ({
+    el: ln, rid: ln.querySelector('.ol-item').value,
+    kg: parseFloat(ln.querySelector('.ol-kg').value) || 0,
+    price: parseFloat(ln.querySelector('.ol-price').value) || 0
+  }));
+}
+function updateOrderPreview() {
+  const lines = readOrderLines(), need = {};
+  lines.forEach(l => { if (l.rid && l.kg) need[l.rid] = (need[l.rid] || 0) + l.kg; });
+  let kg = 0, sum = 0, cogs = 0, n = 0;
+  lines.forEach(l => {
+    const r = DB.recipes.find(x => x.id === l.rid);
+    const sumEl = l.el.querySelector('.ol-sum');
+    l.el.classList.toggle('short', !!(r && need[l.rid] > (DB.finishedGoods[l.rid] || 0) + 0.001));
+    sumEl.textContent = l.kg && l.price ? Math.round(l.kg * l.price).toLocaleString('uk-UA') + ' ₴' : '–';
+    if (r && l.kg) { n++; kg += l.kg; sum += l.kg * l.price; cogs += shipCostPerKg(r) * l.kg; }
+  });
+  const pv = gn('shipPreview'); if (!pv) return;
+  if (!n) { pv.innerHTML = ''; return; }
+  const short = Object.entries(need).filter(([rid, q]) => q > (DB.finishedGoods[rid] || 0) + 0.001)
+    .map(([rid, q]) => `${escHtml(ordName(DB.recipes.find(r => r.id === rid)?.name))}: потрібно ${kgFmt(q)}, на складі ${kgFmt(DB.finishedGoods[rid] || 0)}`);
+  const m = x => Math.round(x).toLocaleString('uk-UA') + ' ₴';
+  pv.innerHTML = `<div class="prod-prev">
+    ${short.map(t => `<div class="prod-prev-row warn ord-warn"><span class="p-after bad">Недостатньо на складі – ${t}</span></div>`).join('')}
+    <div class="prod-prev-row"><span class="p-name">Позицій · вага</span><span></span><span class="p-delta">${n} · ${kgFmt(kg)}</span></div>
+    ${sum ? `<div class="prod-prev-row"><span class="p-name">Сума замовлення</span><span></span><span class="p-delta">${m(sum)}</span></div>
+    <div class="prod-prev-row"><span class="p-name">Собівартість</span><span></span><span class="p-delta">${m(cogs)}</span></div>
+    <div class="prod-prev-row"><span class="p-name">Валовий прибуток</span><span></span><span class="p-after ${sum - cogs >= 0 ? 'ok' : 'bad'}">${m(sum - cogs)}${sum > 0 ? ' (' + Math.round((sum - cogs) / sum * 100) + '%)' : ''}</span></div>` : ''}
+  </div>`;
+}
+async function confirmOrder() {
+  const lines = readOrderLines().filter(l => l.rid || l.kg);
+  if (!lines.length) { showToast('Додайте хоча б одну позицію'); return; }
+  if (lines.some(l => !l.rid)) { showToast('Оберіть продукт у кожному рядку'); return; }
+  if (lines.some(l => !l.kg)) { showToast('Вкажіть кількість у кожному рядку'); return; }
+  const need = {};
+  lines.forEach(l => need[l.rid] = (need[l.rid] || 0) + l.kg);
+  const bad = Object.entries(need).find(([rid, q]) => q > (DB.finishedGoods[rid] || 0) + 0.001);
+  if (bad) { showToast('Недостатньо на складі: ' + ordName(DB.recipes.find(r => r.id === bad[0])?.name)); return; }
+  if (lines.some(l => !l.price) && !await uiConfirm('У деяких позиціях не вказано ціну – вони підуть з нульовою виручкою. Продовжити?')) return;
   const client = (gn('shipClient')?.value || '').trim();
-  if (!sel || !sel.value) { showToast('Оберіть продукт'); return; }
-  if (!kg) { showToast('Вкажіть кількість'); return; }
-  const recipe = DB.recipes.find(r => r.id === sel.value);
-  if (!recipe) return;
-  const available = DB.finishedGoods[recipe.id] || 0;
-  if (kg > available + 0.001) { showToast('Недостатньо готової продукції на складі'); return; }
-  if (!price && !await uiConfirm('Ціну продажу не вказано – відвантаження піде з нульовою виручкою. Продовжити?')) return;
-  const cpk = shipCostPerKg(recipe);
-  DB.finishedGoods[recipe.id] = Math.max(0, available - kg);
-  const _shipDv = gn('shipDate')?.value;
-  const shipDate = _shipDv ? new Date(_shipDv + 'T12:00:00').toISOString() : new Date().toISOString();
-  DB.shipments.push({
-    id: 's_' + Date.now(), date: shipDate,
-    recipeId: recipe.id, recipeName: recipe.name,
-    amountKg: kg, pricePerKg: price, totalSum: kg * price, client,
-    costPerKg: cpk, totalCost: cpk * kg
+  const dv = gn('shipDate')?.value;
+  const date = dv ? new Date(dv + 'T12:00:00').toISOString() : new Date().toISOString();
+  DB.orders = DB.orders || [];
+  const no = DB.orders.reduce((m, o) => Math.max(m, o.no || 0), 0) + 1;
+  const ts = Date.now();
+  const order = { id: 'o_' + ts, no, date, client, phone: (gn('shipPhone')?.value || '').trim(), delivery: (gn('shipDelivery')?.value || '').trim(), note: (gn('shipNote')?.value || '').trim() };
+  DB.orders.push(order);
+  lines.forEach((l, i) => {
+    const r = DB.recipes.find(x => x.id === l.rid), cpk = shipCostPerKg(r);
+    DB.finishedGoods[r.id] = Math.max(0, (DB.finishedGoods[r.id] || 0) - l.kg);
+    DB.shipments.push({ id: 's_' + ts + '_' + i, date, recipeId: r.id, recipeName: r.name, amountKg: l.kg, pricePerKg: l.price, totalSum: l.kg * l.price, client, costPerKg: cpk, totalCost: cpk * l.kg, orderId: order.id, orderNo: no });
+    syncToSheets('Відвантаження',
+      ['Дата','Клієнт','Позиція','Кількість (кг)','Ціна/кг','Сума (грн)','Собівартість (грн)'],
+      [new Date(date).toLocaleDateString('uk-UA',{day:'2-digit',month:'2-digit',year:'numeric'}), client, r.name, l.kg.toFixed(3), l.price||'', l.price?(l.kg*l.price).toFixed(2):'', (cpk*l.kg).toFixed(2)]);
   });
   saveDB();
-  syncToSheets('Відвантаження',
-    ['Дата','Клієнт','Позиція','Кількість (кг)','Ціна/кг','Сума (грн)','Собівартість (грн)'],
-    [new Date(shipDate).toLocaleDateString('uk-UA',{day:'2-digit',month:'2-digit',year:'numeric'}), client, recipe.name, kg.toFixed(3), price||'', price?(kg*price).toFixed(2):'', (cpk*kg).toFixed(2)]
-  );
-  populateShipSelect(); renderShipLog(); renderRecipeList();
-  if (gn('shipKg')) gn('shipKg').value = '';
-  if (gn('shipClient')) gn('shipClient').value = '';
-  if (gn('shipDate')) gn('shipDate').value = new Date().toISOString().slice(0,10);
-  onShipRecipeChange();
-  showToast(`Відвантажено ${kgFmt(kg)} ✓`);
+  resetOrderForm(); renderShipLog(); renderRecipeList();
+  showToast(`Замовлення № ${ordNo(no)} оформлено ✓`);
+  setTimeout(async () => { if (await uiConfirm(`Замовлення № ${ordNo(no)} оформлено.\nСформувати накладну PDF для відправлення?`, { okText: 'Сформувати PDF' })) exportOrderPDF(order.id, true); }, 300);
+}
+function ordNo(n) { return String(n || 0).padStart(4, '0'); }
+// Групи для журналу: замовлення + старі одиночні відвантаження
+function shipGroups(list) {
+  const g = {}, out = [];
+  list.forEach(s => {
+    const k = s.orderId || s.id;
+    if (!g[k]) { g[k] = { id: k, order: s.orderId ? (DB.orders || []).find(o => o.id === s.orderId) : null, lines: [], date: s.date, client: s.client, no: s.orderNo }; out.push(g[k]); }
+    g[k].lines.push(s);
+  });
+  return out;
+}
+function renderShipLog() {
+  const el = gn('shipLog'); if (!el) return;
+  const fv = gn('shipLogFrom')?.value, tv = gn('shipLogTo')?.value;
+  const from = fv ? new Date(fv + 'T00:00:00') : null, to = tv ? new Date(tv + 'T23:59:59') : null;
+  const inR = d => (!from || d >= from) && (!to || d <= to);
+  const list = DB.shipments.filter(s => inR(new Date(s.date))).sort((a, b) => b.date.localeCompare(a.date) || String(a.id).localeCompare(String(b.id)));
+  if (!list.length) { el.innerHTML = '<div class="log-empty">Записів немає</div>'; return; }
+  const m = x => Math.round(x).toLocaleString('uk-UA') + ' ₴';
+  el.innerHTML = shipGroups(list).slice(0, 60).map(g => {
+    const date = new Date(g.date).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit' });
+    const kg = g.lines.reduce((t, s) => t + s.amountKg, 0), sum = g.lines.reduce((t, s) => t + (s.totalSum || 0), 0);
+    const isOrd = !!g.order || !!g.no;
+    const title = (isOrd ? `<b class="ord-no">№ ${ordNo(g.no || g.order?.no)}</b> ` : '') + (g.client ? escHtml(g.client) : (isOrd ? '<span class="muted">Без клієнта</span>' : escHtml(ordName(g.lines[0].recipeName))));
+    const sub = isOrd ? `<div class="ord-sub">${g.lines.map(s => `<div><span>${escHtml(ordName(s.recipeName))}</span><span>${kgFmt(s.amountKg)}${s.pricePerKg ? ' · ' + m(s.totalSum) : ''}</span></div>`).join('')}</div>` : '';
+    const pdf = isOrd ? `<div class="pdf-wrap ord-pdf"><button type="button" class="log-pdf" onclick="toggleOrdPdf(event,this)" title="Накладна PDF" aria-label="Накладна PDF"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg></button><div class="pdf-menu ord-pdf-menu"><button type="button" onclick="closePopovers();exportOrderPDF('${g.id}',true)">Накладна з цінами</button><button type="button" onclick="closePopovers();exportOrderPDF('${g.id}',false)">Пакувальний лист (без цін)</button></div></div>` : '';
+    const del = isOrd ? `<button class="log-del" onclick="deleteOrder('${g.id}')" title="Скасувати замовлення">×</button>` : `<button class="log-del" onclick="deleteShipment('${g.lines[0].id}')" title="Скасувати відвантаження">×</button>`;
+    return `<div class="log-entry${isOrd ? ' ord-entry' : ''}">
+      <div class="log-date">${date}</div>
+      <div class="log-rname">${title}${!isOrd && g.client ? '' : ''}${isOrd ? sub : (g.client ? ' · ' + escHtml(ordName(g.lines[0].recipeName)) : '')}</div>
+      <div class="log-right"><span class="log-amt">${kgFmt(kg)}${sum ? ' · ' + m(sum) : ''}</span>${pdf}${del}</div>
+    </div>`;
+  }).join('');
+}
+function toggleOrdPdf(e, btn) {
+  e.stopPropagation();
+  const mnu = btn.nextElementSibling, open = !mnu.classList.contains('open');
+  closePopovers();
+  if (open) mnu.classList.add('open');
+}
+async function deleteOrder(oid) {
+  const lines = DB.shipments.filter(s => s.orderId === oid);
+  const o = (DB.orders || []).find(x => x.id === oid);
+  if (!lines.length) return;
+  const kg = lines.reduce((t, s) => t + s.amountKg, 0);
+  if (!await uiConfirm(`Скасувати замовлення № ${ordNo(o?.no || lines[0].orderNo)}${o?.client ? ' (' + o.client + ')' : ''}?\n${lines.length} поз. · ${kgFmt(kg)} повернуться на склад.`)) return;
+  lines.forEach(s => { if (DB.recipes.some(r => r.id === s.recipeId)) DB.finishedGoods[s.recipeId] = (DB.finishedGoods[s.recipeId] || 0) + s.amountKg; });
+  DB.shipments = DB.shipments.filter(s => s.orderId !== oid);
+  DB.orders = (DB.orders || []).filter(x => x.id !== oid);
+  saveDB(); refreshOrderLineOptions(); renderShipLog(); renderRecipeList(); updateOrderPreview();
+  showToast('Замовлення скасовано');
+}
+// Накладна / пакувальний лист для вкладення у відправлення
+async function exportOrderPDF(oid, withPrices) {
+  const lines = DB.shipments.filter(s => s.orderId === oid);
+  if (!lines.length) { showToast('Замовлення не знайдено'); return; }
+  const o = (DB.orders || []).find(x => x.id === oid) || { no: lines[0].orderNo, date: lines[0].date, client: lines[0].client };
+  const dd = x => new Date(x).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const m = x => (Math.round(x * 100) / 100).toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' грн';
+  const kg = lines.reduce((t, s) => t + s.amountKg, 0), sum = lines.reduce((t, s) => t + (s.totalSum || 0), 0);
+  const C = 'style="text-align:center"', L = 'style="text-align:left"';
+  const title = withPrices ? 'Видаткова накладна' : 'Пакувальний лист';
+  const info = [['Отримувач', o.client], ['Телефон', o.phone], ['Доставка', o.delivery]].filter(x => x[1]);
+  const blocks = [
+    `<header><h1>${title} № ${ordNo(o.no)}</h1><div class="meta">від ${dd(o.date)}</div></header>`,
+    info.length ? `<div class="bl-sec"><table><tbody>${info.map(([k, v]) => `<tr><td ${L} style="text-align:left;width:140px;color:#6E6E73">${k}</td><td ${L}><b>${escHtml(v)}</b></td></tr>`).join('')}</tbody></table></div>` : '',
+    `<div class="bl-sec"><table><thead><tr><th ${C} style="width:36px;text-align:center">№</th><th ${L}>Найменування</th><th ${C}>Кількість</th>${withPrices ? `<th ${C}>Ціна за кг</th><th ${C}>Сума</th>` : ''}</tr></thead><tbody>
+      ${lines.map((s, i) => `<tr><td ${C}>${i + 1}</td><td ${L}>${escHtml(ordName(s.recipeName))}</td><td ${C}>${kgFmt(s.amountKg)}</td>${withPrices ? `<td ${C}>${s.pricePerKg ? m(s.pricePerKg) : '–'}</td><td ${C}>${s.pricePerKg ? m(s.totalSum) : '–'}</td>` : ''}</tr>`).join('')}
+      <tr class="tot"><td></td><td ${L}><b>Разом</b> · ${lines.length} поз.</td><td ${C}><b>${kgFmt(kg)}</b></td>${withPrices ? `<td></td><td ${C}><b>${m(sum)}</b></td>` : ''}</tr>
+    </tbody></table></div>`,
+    o.note ? `<div class="bl-sec"><p><span style="color:#6E6E73">Примітка:</span> ${escHtml(o.note)}</p></div>` : '',
+  ].filter(Boolean);
+  await blocksToPdf({ blocks, filename: `${title} № ${ordNo(o.no)}${o.client ? ' – ' + o.client : ''}.pdf`.replace(/[\\/:*?"<>|]/g, '.') });
 }
 
 async function deleteShipment(id) {
@@ -8441,30 +8609,10 @@ async function deleteShipment(id) {
   if (!await uiConfirm(msg)) return;
   if (exists) DB.finishedGoods[s.recipeId] = (DB.finishedGoods[s.recipeId] || 0) + s.amountKg;
   DB.shipments = DB.shipments.filter(x => x.id !== id);
-  saveDB(); populateShipSelect(); renderShipLog(); renderRecipeList(); updateShipPreview();
+  saveDB(); refreshOrderLineOptions(); renderShipLog(); renderRecipeList(); updateOrderPreview();
   showToast('Відвантаження скасовано');
 }
 
-function renderShipLog() {
-  const el = gn('shipLog');
-  if (!el) return;
-  const fromVal = gn('shipLogFrom')?.value;
-  const toVal   = gn('shipLogTo')?.value;
-  const fromDate = fromVal ? new Date(fromVal + 'T00:00:00') : null;
-  const toDate   = toVal   ? new Date(toVal   + 'T23:59:59') : null;
-  const inRange  = d => (!fromDate || d >= fromDate) && (!toDate || d <= toDate);
-  const filtered = [...DB.shipments].filter(s => inRange(new Date(s.date))).sort((a,b) => b.date.localeCompare(a.date));
-  if (!filtered.length) { el.innerHTML = '<div class="log-empty">Записів немає</div>'; return; }
-  el.innerHTML = filtered.slice(0, 60).map(s => {
-    const date = new Date(s.date).toLocaleDateString('uk-UA',{day:'2-digit',month:'2-digit'});
-    const name = s.recipeName.replace(/^(TK|ТК)\s+/i,'');
-    return `<div class="log-entry">
-      <div class="log-date">${date}</div>
-      <div class="log-rname">${name}${s.client ? ' · ' + s.client.replace(/&/g,'&amp;').replace(/</g,'&lt;') : ''}</div>
-      <div class="log-right"><span class="log-amt">${kgFmt(s.amountKg)}${s.pricePerKg ? ' · ' + Math.round(s.totalSum).toLocaleString('uk-UA') + ' ₴' : ''}</span><button class="log-del" onclick="deleteShipment('${s.id}')" title="Скасувати відвантаження">×</button></div>
-    </div>`;
-  }).join('');
-}
 
 
 // ── Audit Log ──────────────────────────────────────────────
