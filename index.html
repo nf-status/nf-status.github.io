@@ -1738,6 +1738,24 @@ html body #tab-calc .tk-head.editing .calc-aging input{width:54px!important;heig
 html body #tab-calc #tkHead .calc-meta-row .calc-aging input#calcAging{height:22px!important;min-height:22px!important;max-height:22px!important;line-height:22px!important;padding:0 4px!important;font-size:12.5px!important;}
 html body #tab-calc #tkHead:not(.editing) .calc-meta-row .calc-aging input#calcAging{width:28px!important;background:transparent!important;box-shadow:none!important;}
 html body #tab-calc #tkHead.editing .calc-meta-row .calc-aging input#calcAging{width:52px!important;background:#fff!important;border-radius:8px!important;box-shadow:inset 0 0 0 1px #E3E3E6!important;}
+.ord-pdf .pdf-menu.up{top:auto!important;bottom:calc(100% + 6px)!important;}
+/* Мобільний асортимент: PDF – кругла кнопка праворуч від кошика, пошук праворуч у першому рядку */
+@media (max-width:640px){
+  #tab-recipes .filter-chips > .rep-tb-right{order:0;flex:0 0 auto;margin:0 0 0 6px!important;}
+  #tab-recipes .filter-chips > .rep-tb-right .chip-pdf{width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;border-radius:50%!important;font-size:0!important;display:inline-flex!important;align-items:center;justify-content:center;}
+  #tab-recipes .filter-chips > .rep-tb-right .chip-pdf svg{width:15px;height:15px;margin:0!important;}
+  #tab-recipes .filter-chips > .rep-tb-right .pdf-menu{right:0;left:auto;}
+  html body #hdrRecipeActions .rec-search{margin-left:auto!important;}
+  html body #hdrRecipeActions .rec-search:not(.open),html body #hdrRecipeActions .rec-search:not(.open) .mini-search{width:34px!important;min-width:34px!important;max-width:34px!important;flex:0 0 34px!important;height:34px!important;}
+  html body #hdrRecipeActions .rec-search .mini-search{height:34px!important;min-height:34px!important;}
+  html body #hdrRecipeActions .rec-search .mini-search svg{flex:0 0 34px!important;}
+}
+@media (max-width:640px){
+  html body #tab-recipes .filter-chips .chip-seg{max-width:calc(100% - 104px)!important;overflow-x:auto;}
+  html body #tab-recipes .chip-seg > .filter-chip:not(.base-chip){padding:0 7px!important;font-size:12px!important;}
+  html body #tab-recipes .filter-chips > .chip-deleted{padding:0 8px 0 8px!important;}
+}
+@media (max-width:640px){html body #tab-recipes .filter-chips > .rep-tb-right .chip-pdf.ops-btn{width:34px!important;height:34px!important;min-height:34px!important;max-height:34px!important;min-width:34px!important;max-width:34px!important;flex:0 0 34px!important;line-height:34px!important;padding:0!important;border-radius:50%!important;}}
 </style>
 <script>
 // ── Вхід за паролем ──
@@ -5817,9 +5835,9 @@ function closePopovers() {
   closeSS();
 }
 
-document.addEventListener('mousedown', e => {
+document.addEventListener('pointerdown', e => {
   if (!e.target.closest('.pf')) document.querySelectorAll('.pf.open').forEach(p => p.classList.remove('open'));
-  if (!e.target.closest('.pdf-wrap')) { gn('pdfMenu')?.classList.remove('open'); gn('recPdfMenu')?.classList.remove('open'); gn('audPdfMenu')?.classList.remove('open'); gn('recipeMenu')?.classList.remove('open'); }
+  if (!e.target.closest('.pdf-wrap')) { gn('pdfMenu')?.classList.remove('open'); gn('recPdfMenu')?.classList.remove('open'); gn('audPdfMenu')?.classList.remove('open'); gn('recipeMenu')?.classList.remove('open'); document.querySelectorAll('.ord-pdf-menu.open').forEach(m => m.classList.remove('open')); }
   if (ssState && !e.target.closest('#ssPop') && !ssState.sel._ss.wrap.contains(e.target)) closeSS();
 });
 document.addEventListener('keydown', e => {
@@ -8712,7 +8730,12 @@ function toggleOrdPdf(e, btn) {
   e.stopPropagation();
   const mnu = btn.nextElementSibling, open = !mnu.classList.contains('open');
   closePopovers();
-  if (open) mnu.classList.add('open');
+  if (!open) return;
+  mnu.classList.remove('up');
+  mnu.classList.add('open');
+  // якщо знизу не вистачає місця (на телефоні – ще й панель Safari) – відкрити вгору
+  const r = mnu.getBoundingClientRect(), bottomSafe = window.innerHeight - (window.matchMedia('(max-width:640px)').matches ? 90 : 12);
+  if (r.bottom > bottomSafe && btn.getBoundingClientRect().top - r.height > 60) mnu.classList.add('up');
 }
 async function deleteOrder(oid) {
   const lines = DB.shipments.filter(s => s.orderId === oid);
@@ -9407,6 +9430,11 @@ document.addEventListener('touchmove', e => {
     if (!b || !seg) return;
     if (mq.matches) { if (b.parentElement === seg) seg.after(b); }
     else if (b.parentElement !== seg) seg.appendChild(b);
+    const pdf = document.querySelector('#tab-recipes .rep-tb-right'), tb = gn('hdrRecipeActions');
+    if (pdf && tb) {
+      if (mq.matches) { if (pdf.parentElement !== seg.parentElement) b.after(pdf); }
+      else if (pdf.parentElement !== tb) tb.appendChild(pdf);
+    }
   }
   place();
   mq.addEventListener ? mq.addEventListener('change', place) : mq.addListener(place);
