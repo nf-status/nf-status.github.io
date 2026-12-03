@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js" integrity="sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG" crossorigin="anonymous"></script>
 <style>
 :root{
   --navy:#18181B;--navy2:#3F3F46;--navy3:#52525B;
@@ -1756,6 +1756,12 @@ html body #tab-calc #tkHead.editing .calc-meta-row .calc-aging input#calcAging{w
   html body #tab-recipes .filter-chips > .chip-deleted{padding:0 8px 0 8px!important;}
 }
 @media (max-width:640px){html body #tab-recipes .filter-chips > .rep-tb-right .chip-pdf.ops-btn{width:34px!important;height:34px!important;min-height:34px!important;max-height:34px!important;min-width:34px!important;max-width:34px!important;flex:0 0 34px!important;line-height:34px!important;padding:0!important;border-radius:50%!important;}}
+@media (max-width:640px){
+  html body #hdrRecipeActions{min-height:44px;height:44px;align-items:center!important;}
+  html body #hdrRecipeActions .rec-search:not(.open),html body #hdrRecipeActions .rec-search:not(.open) .mini-search{width:44px!important;min-width:44px!important;max-width:44px!important;flex:0 0 44px!important;height:44px!important;}
+  html body #hdrRecipeActions .rec-search,html body #hdrRecipeActions .rec-search .mini-search{height:44px!important;min-height:44px!important;max-height:44px!important;}
+  html body #hdrRecipeActions .rec-search .mini-search svg{flex:0 0 44px!important;}
+}
 </style>
 <script>
 // ── Вхід за паролем ──
@@ -2900,10 +2906,11 @@ function unlockNow(firstTime) {
   SEC.lastAct = Date.now();
   document.documentElement.classList.remove('locked', 'decoy');
   document.title = 'Hookah';
+  if (!firstTime) setTimeout(secForceNewPass, 300);
   if (firstTime) {
     cloudInit();
     setTimeout(gasFromHash, 50);
-    if (SEC.migrated) setTimeout(secFirstRunNotice, 400);
+    setTimeout(async () => { await secForceNewPass(); if (SEC.migrated) secFirstRunNotice(); }, 400);
     setTimeout(checkExportReminder, 1500);
     setTimeout(releaseAged, 800);
     navInit();
@@ -2942,17 +2949,40 @@ setInterval(autoLockCheck, 15000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') autoLockCheck(); });
 
 // ── Зміна пароля ──
-async function changePin() {
-  const o = kbToLatin(gn('pinOld').value), n = kbToLatin(gn('pinNew').value), n2 = kbToLatin(gn('pinNew2').value);
-  if (o !== SEC.pass) { showToast('Поточний пароль невірний'); return; }
-  if (n.length < 6) { showToast('Новий пароль – щонайменше 6 символів'); return; }
-  if (n !== n2) { showToast('Нові паролі не збігаються'); return; }
+function secPassProblem(n) {
+  if (n.length < 6) return 'Новий пароль – щонайменше 6 символів';
+  if (n === SEC_DEFAULT_PASS) return 'Цей пароль стандартний і записаний у коді сторінки – оберіть інший';
+  return '';
+}
+async function secApplyNewPass(n) {
   SEC.pass = n; SEC.salt = secNewSalt();
   secPersist();
   if (CLOUD.mode === 'gas') gasMarkDirty();
   await bioRewrap();
+}
+async function changePin() {
+  const o = kbToLatin(gn('pinOld').value), n = kbToLatin(gn('pinNew').value), n2 = kbToLatin(gn('pinNew2').value);
+  if (o !== SEC.pass) { showToast('Поточний пароль невірний'); return; }
+  const bad = secPassProblem(n);
+  if (bad) { showToast(bad); return; }
+  if (n !== n2) { showToast('Нові паролі не збігаються'); return; }
+  await secApplyNewPass(n);
   ['pinOld', 'pinNew', 'pinNew2'].forEach(id => { gn(id).value = ''; });
   showToast('Пароль змінено ✓ На інших пристроях введіть новий пароль');
+}
+// Вхід зі стандартним паролем: працювати далі можна лише після його зміни
+async function secForceNewPass() {
+  while (SEC.ready && SEC.pass === SEC_DEFAULT_PASS && !isLocked()) {
+    const n1 = await uiDialog({ msg: 'Ви увійшли зі стандартним паролем, який записаний у коді сторінки, тож він нічого не захищає.\n\nВигадайте новий пароль (щонайменше 6 символів):', input: true, inputType: 'password', okText: 'Далі', cancelText: 'Заблокувати' });
+    if (n1 == null) { lockNow(); return; }
+    const n = kbToLatin(n1), bad = secPassProblem(n);
+    if (bad) { showToast(bad); continue; }
+    const n2 = await uiDialog({ msg: 'Повторіть новий пароль:', input: true, inputType: 'password', okText: 'Зберегти', cancelText: 'Назад' });
+    if (n2 == null) continue;
+    if (kbToLatin(n2) !== n) { showToast('Паролі не збігаються'); continue; }
+    await secApplyNewPass(n);
+    showToast('Пароль змінено ✓ На інших пристроях входьте з новим паролем');
+  }
 }
 // Дані зі сховища зашифровані іншим паролем (його змінили на іншому пристрої)
 async function secDecryptRemote(blob) {
@@ -2960,12 +2990,14 @@ async function secDecryptRemote(blob) {
   for (let i = 0; i < 3; i++) {
     const p = await uiDialog({ msg: i ? 'Пароль не підходить. Спробуйте ще раз:' : 'Пароль змінили на іншому пристрої.\nВведіть актуальний пароль, щоб отримати свіжі дані:', input: true, inputType: 'password', okText: 'Продовжити' });
     if (p == null) return null;
-    try {
-      const d = await secDecrypt(blob, p);
-      SEC.pass = p; SEC.salt = secNewSalt();
-      await bioRewrap();
-      return d;
-    } catch (e) {}
+    for (const v of [...new Set([kbToLatin(p), p])]) {     // як і при вході: розкладка клавіатури не має значення
+      try {
+        const d = await secDecrypt(blob, v);
+        SEC.pass = v; SEC.salt = secNewSalt();
+        await bioRewrap();
+        return d;
+      } catch (e) {}
+    }
   }
   return null;
 }
@@ -3139,11 +3171,10 @@ async function gasPush(force) {
 async function gasPull() {
   const r = await gasCall({ action: 'get' });
   if (!r.rev || !r.data) return;
-  let data = r.data;
-  if (data.enc) {
-    data = await secDecryptRemote(data.enc);
-    if (!data) { GAS.paused = true; throw { error: 'pass' }; }
-  }
+  // Приймаємо лише зашифровані дані: відкриті могли бути підкинуті кимось, хто знає ключ синхронізації
+  if (!r.data.enc) throw { error: 'plain' };
+  const data = await secDecryptRemote(r.data.enc);
+  if (!data) { GAS.paused = true; throw { error: 'pass' }; }
   gasSetRev(r.rev);
   CLOUD.at = new Date(r.updatedAt);
   cloudApply(data);
@@ -3176,7 +3207,7 @@ async function gasSync() {
     }
     cloudSetState('ok');
   } catch (e) {
-    cloudSetState(e && (e.error === 'key' || e.error === 'pass') ? e.error : 'err');
+    cloudSetState(e && (e.error === 'key' || e.error === 'pass' || e.error === 'plain') ? e.error : 'err');
   } finally {
     GAS.busy = false;
     if (GAS.again) { GAS.again = false; setTimeout(gasSync, 300); }
@@ -3271,7 +3302,7 @@ function cloudSetState(state) {
   const dot = gn('syncDot');
   if (dot) {
     dot.className = 'sync-dot ' + state;
-    dot.title = { off: 'Лише цей пристрій', sync: 'Синхронізація…', ok: 'Синхронізовано', err: 'Немає з’єднання – зміни збережуться пізніше', wait: 'Підключення…', key: 'Невірний ключ синхронізації', pass: 'Потрібен актуальний пароль' }[state] || '';
+    dot.title = { off: 'Лише цей пристрій', sync: 'Синхронізація…', ok: 'Синхронізовано', err: 'Немає з’єднання – зміни збережуться пізніше', wait: 'Підключення…', key: 'Невірний ключ синхронізації', pass: 'Потрібен актуальний пароль', plain: 'У сховищі незашифровані дані – не прийнято' }[state] || '';
   }
   const st = gn('cloudStatus');
   if (st) {
@@ -3283,7 +3314,8 @@ function cloudSetState(state) {
       ok: 'Синхронізовано' + t,
       err: 'Немає з’єднання. Зміни збережено на пристрої і буде надіслано, щойно з’явиться мережа.',
       key: 'Ключ не підходить: перевірте, що в скрипті й тут однаковий ключ.',
-      pass: 'Синхронізацію призупинено: пароль змінили на іншому пристрої. Оновіть сторінку й увійдіть з новим паролем.'
+      pass: 'Синхронізацію призупинено: пароль змінили на іншому пристрої. Оновіть сторінку й увійдіть з новим паролем.',
+      plain: 'У сховищі на Google Диску лежать незашифровані дані – з міркувань безпеки їх не прийнято. Згенеруйте новий ключ синхронізації.'
     }[state] || '';
   }
 }
@@ -3475,7 +3507,53 @@ function normalizeDB(d) {
   out.coolerST = d.coolerST || null;
   out.lastExport = d.lastExport || null;
   out.auditDraft = d.auditDraft || null;
+  sanitizeDB(out);
   return out;
+}
+
+// Захист від підкинутих даних (імпорт, синхронізація): ідентифікатори – лише безпечні символи,
+// числові поля – лише числа. Звичайні дані застосунку від цього не змінюються.
+const SAFE_ID = v => String(v ?? '').replace(/[^\w.\-]/g, '');
+const NUM = v => { const n = +v; return isFinite(n) ? n : 0; };
+function sanitizeDB(o) {
+  const objs = a => Array.isArray(a) ? a.filter(x => x && typeof x === 'object') : [];
+  const fix = (arr, idF, numF) => arr.forEach(x => {
+    idF.forEach(f => { if (x[f] != null) x[f] = SAFE_ID(x[f]); });
+    numF.forEach(f => { if (x[f] != null && x[f] !== '') x[f] = NUM(x[f]); });
+  });
+  const cleanRecipe = r => {
+    if (!r.data || typeof r.data !== 'object') r.data = {};
+    const d = r.data;
+    ['tobBaseKg', 'nicVol'].forEach(f => { if (d[f] != null) d[f] = NUM(d[f]); });
+    d.flavors = objs(d.flavors).map(f => ({ ...f, name: String(f.name ?? ''), vol: NUM(f.vol) }));
+    d.customTKUsages = objs(d.customTKUsages).map(u => ({ ...u, cardId: NUM(u.cardId), kg: NUM(u.kg) }));
+    r.name = String(r.name ?? '');
+  };
+  ['recipes', 'deletedRecipes'].forEach(k => { o[k] = objs(o[k]); fix(o[k], ['id'], ['targetPrice', 'agingDays', 'savedStock']); o[k].forEach(cleanRecipe); });
+  const L = (k, idF, numF) => { o[k] = objs(o[k]); fix(o[k], idF, numF); };
+  L('productions', ['id', 'recipeId'], ['totalKg', 'agingDays', 'costPerKg', 'totalCost', 'batches']);
+  L('shipments', ['id', 'recipeId', 'orderId'], ['amountKg', 'pricePerKg', 'totalSum', 'costPerKg', 'totalCost', 'orderNo']);
+  L('orders', ['id'], ['no']);
+  L('writeoffs', ['id'], ['qty', 'costPerKg', 'before', 'after']);
+  L('receipts', ['id'], ['qty', 'price']);
+  L('opexLog', ['id', 'category'], ['amount']);
+  L('semiProductions', ['id'], ['outKg', 'costPerKg', 'totalCost']);
+  L('auditLog', ['id'], []);
+  L('resorting', ['id'], ['qty']);
+  L('extraExpenses', [], ['id', 'amount']);
+  L('customTK', [], ['id', 'outputKg']);
+  o.customTK.forEach(c => { c.name = String(c.name ?? ''); c.components = objs(c.components); fix(c.components, [], ['id', 'amountKg', 'pricePerKg']); });
+  L('customItems', ['key'], []);
+  o.customItems.forEach(ci => { ci.name = String(ci.name ?? ''); if (ci.unit !== 'г') ci.unit = 'кг'; });
+  o.prices.flavorings = objs(o.prices.flavorings);
+  o.prices.flavorings.forEach(f => { f.id = NUM(f.id); f.price = NUM(f.price); f.name = String(f.name ?? ''); });
+  Object.values(o.techCards || {}).forEach(tc => { if (tc && Array.isArray(tc.extra)) { tc.extra = objs(tc.extra); fix(tc.extra, [], ['id', 'amountKg', 'pricePerKg']); tc.extra.forEach(e => { e.label = String(e.label ?? ''); }); } });
+  ['finishedGoods', 'fgCost'].forEach(k => {
+    const src = o[k] || {}, dst = {};
+    Object.keys(src).forEach(id => { dst[SAFE_ID(id)] = NUM(src[id]); });
+    o[k] = dst;
+  });
+  ['inventory', 'invMin'].forEach(k => { const m = o[k] || {}; Object.keys(m).forEach(key => { m[key] = NUM(m[key]); }); });
 }
 
 // ── Набір ароматизаторів ST (листопад 2026): ціна 3800 грн/кг, залишки в грамах ──
@@ -3637,8 +3715,20 @@ function recipesWithMissingFlavors() {
   return DB.recipes.filter(r => (r.data.flavors || []).some(f => f.name && !names.has(f.name)));
 }
 
+// Раніше скасоване списання готової продукції помилково повертало її в залишки складу (inventory.fg_…).
+// Переносимо такі кількості назад у «Готову продукцію».
+function fixFgInInventory() {
+  Object.keys(DB.inventory || {}).forEach(k => {
+    if (!k.startsWith('fg_')) return;
+    const rid = k.slice(3), q = +DB.inventory[k] || 0;
+    if (q > 0 && DB.recipes.some(r => r.id === rid)) DB.finishedGoods[rid] = (DB.finishedGoods[rid] || 0) + q;
+    delete DB.inventory[k];
+  });
+}
+
 function applyDB(d) {
   DB = normalizeDB(d);
+  fixFgInInventory();
   fixFlavorNames();
   sortCollections();
   extraExpenses = DB.extraExpenses;
@@ -3712,7 +3802,6 @@ function saveDB() {
     if (CLOUD.mode === 'gas') gasMarkDirty();
     else if (CLOUD.ready) cloudSchedulePush(); else if (CLOUD.db) CLOUD.dirty = true;
   }
-  if(g_fileHandle) writeToSaveFile();
 }
 
 function deepMerge(base, over) {
@@ -4023,9 +4112,9 @@ function renderExtraComps(cardKey) {
   const extra = (DB.techCards[cardKey] || {}).extra || [];
   c.innerHTML = extra.map(e => `
     <div class="ec-row" data-ec-id="${e.id}" style="display:grid;grid-template-columns:1fr 80px 80px 30px;gap:6px;margin-bottom:6px;align-items:center">
-      <input class="ec-label" style="${EC_INP}" value="${e.label}" placeholder="Назва" oninput="onTKChange()">
-      <input class="ec-amount" type="number" style="${EC_INP}" value="${e.amountKg}" min="0" step="0.001" placeholder="кг" oninput="onTKChange()">
-      <input class="ec-price" type="number" style="${EC_INP}" value="${e.pricePerKg}" min="0" step="1" placeholder="грн/кг" oninput="onTKChange()">
+      <input class="ec-label" style="${EC_INP}" value="${escHtml(e.label)}" placeholder="Назва" oninput="onTKChange()">
+      <input class="ec-amount" type="number" style="${EC_INP}" value="${escHtml(e.amountKg)}" min="0" step="0.001" placeholder="кг" oninput="onTKChange()">
+      <input class="ec-price" type="number" style="${EC_INP}" value="${escHtml(e.pricePerKg)}" min="0" step="1" placeholder="грн/кг" oninput="onTKChange()">
       <button class="x-del x-del-tk" onclick="deleteExtraComp('${cardKey}',${e.id})" title="Видалити">×</button>
     </div>`).join('');
 }
@@ -4055,7 +4144,7 @@ function renderCustomTK() {
     const cost = computeCustomCost(card);
     const compsHtml = (card.components || []).map(c => `
       <div class="ctk-row" data-card="${card.id}" data-cid="${c.id}" style="display:grid;grid-template-columns:1fr 80px 80px 30px;gap:6px;margin-bottom:6px;align-items:center">
-        <input class="ctk-lbl" style="${EC_INP}" value="${c.label.replace(/"/g,'&quot;')}" placeholder="Назва" oninput="updateCustomTK(${card.id})">
+        <input class="ctk-lbl" style="${EC_INP}" value="${escHtml(c.label)}" placeholder="Назва" oninput="updateCustomTK(${card.id})">
         <input class="ctk-kg" type="number" style="${EC_INP}" value="${c.amountKg}" min="0" step="0.001" placeholder="кг" oninput="updateCustomTK(${card.id})">
         <input class="ctk-pr" type="number" style="${EC_INP}" value="${c.pricePerKg}" min="0" step="1" placeholder="грн/кг" oninput="updateCustomTK(${card.id})">
         <button class="x-del x-del-tk" onclick="deleteCustomComp(${card.id},${c.id})" title="Видалити">×</button>
@@ -4063,7 +4152,7 @@ function renderCustomTK() {
     return `
     <div class="tk-card" style="margin-bottom:12px">
       <div class="tk-header">
-        <input id="ctk_name_${card.id}" class="finp ctk-name" value="${card.name.replace(/"/g,'&quot;')}" oninput="updateCustomTK(${card.id})">
+        <input id="ctk_name_${card.id}" class="finp ctk-name" value="${escHtml(card.name)}" oninput="updateCustomTK(${card.id})">
         <div style="display:flex;gap:8px;align-items:center;flex-shrink:0">
           <div class="tk-cost-badge" id="ctk_badge_${card.id}">${cost>0?Math.round(cost).toLocaleString('uk-UA')+' грн/кг':'–'}</div>
           <button class="link-del" onclick="deleteCustomTK(${card.id})">Видалити</button>
@@ -4302,7 +4391,7 @@ function calc() {
   gn('breakdownBody').innerHTML = segments.map(s => {
     const pct = totalKg > 0 ? (s.kg / totalKg * 100).toFixed(0) : 0;
     return `<tr>
-      <td><span class="bd-dot" style="background:${s.color}"></span>${s.name}</td>
+      <td><span class="bd-dot" style="background:${s.color}"></span>${escHtml(s.name)}</td>
       <td>${fmtG(s.kg)}</td>
       <td>${fmtH(s.cost)}</td>
     </tr>`;
@@ -4356,14 +4445,13 @@ function calc() {
   // Legend
   if (gn('barLegend')) {
     gn('barLegend').innerHTML = totalCost > 0 ? segments.map(s =>
-      `<div class="res-bar-item"><span class="res-dot" style="background:${s.color}"></span>${s.name} (${pctTxt(costShare(s))})</div>`
+      `<div class="res-bar-item"><span class="res-dot" style="background:${s.color}"></span>${escHtml(s.name)} (${pctTxt(costShare(s))})</div>`
     ).join('') : '';
   }
 }
 
 // ── Flavor rows ────────────────────────────────────────────
 function renderFlavorRows() {
-  const opts = DB.prices.flavorings.map(f => `<option value="${f.name}">`).join('');
   const names = new Set(DB.prices.flavorings.map(fl => fl.name));
   gn('flavorRows').innerHTML = calcFlavors.map((f, i) => {
     // Ароматизатор, якого вже немає у списку, показуємо явно, а не підміняємо першим
@@ -4436,7 +4524,7 @@ function renderCustomTKRows() {
     const card = DB.customTK.find(c => c.id === u.cardId);
     const price = card ? Math.round(computeCustomCost(card)) : 0;
     const opts = DB.customTK.map(c =>
-      `<option value="${c.id}"${c.id === u.cardId ? ' selected' : ''}>${c.name}</option>`).join('');
+      `<option value="${c.id}"${c.id === u.cardId ? ' selected' : ''}>${escHtml(c.name)}</option>`).join('');
     return `<div class="flavor-row" style="grid-template-columns:1fr 90px 90px 26px" id="ctu_row_${u.id}">
       <div class="field">${i === 0 ? '<label>Техкарта</label>' : ''}
         <select id="ctu_sel_${u.id}" class="finp" style="height:34px;padding:0 6px" onchange="onCustomTKSelChange(${u.id},this)">${opts}</select>
@@ -4480,7 +4568,7 @@ function onCustomTKSelChange(uid, el) {
 function renderRecipeBar() {
   const sel = gn('recipeSelect');
   sel.innerHTML = '<option value="">– новий рецепт –</option>' +
-    [...DB.recipes].sort(byName).map(r => `<option value="${r.id}">${r.name}${r.builtin ? ' ★' : ''}</option>`).join('');
+    [...DB.recipes].sort(byName).map(r => `<option value="${r.id}">${escHtml(r.name)}${r.builtin ? ' ★' : ''}</option>`).join('');
   sel.value = currentRecipeId || '';
   const _delBtn = gn('btnDeleteRecipe');
   const viewing = !!currentRecipeId && !calcEditMode, editingSaved = !!currentRecipeId && calcEditMode;
@@ -4560,6 +4648,16 @@ function recipeMovements(recipeId) {
   });
   DB.shipments.filter(s => s.recipeId === recipeId).forEach(s =>
     ev.push({ date: s.date, type: 'Відвантаження', note: (s.client || '') + (s.totalSum ? ' · ' + fmtMoney(s.totalSum) : ''), client: (s.client || '').trim(), qty: -s.amountKg, sum: s.totalSum }));
+  // Списання та інвентаризації теж змінюють залишок – без них колонка «Залишок» не сходилась
+  (DB.writeoffs || []).filter(w => w.key === 'fg_' + recipeId).forEach(w => {
+    const q = (w.before != null && w.after != null) ? w.before - w.after : w.qty;
+    if (Math.abs(q) > 5e-4) ev.push({ date: w.date, type: 'Списання', note: w.reason || '', qty: -q, wo: true });
+  });
+  (DB.auditLog || []).forEach(a => {
+    if (!a.fgBefore || !a.fgSnapshot) return;
+    const q = (a.fgSnapshot[recipeId] || 0) - (a.fgBefore[recipeId] || 0);
+    if (Math.abs(q) > 5e-4) ev.push({ date: a.date, type: 'Інвентаризація', note: 'коригування', qty: q, adj: true });
+  });
   ev.sort((a, b) => a.date.localeCompare(b.date) || (a.info ? -1 : 0) - (b.info ? -1 : 0));
   // Залишок після кожної операції – відлік назад від поточного залишку
   let bal = DB.finishedGoods[recipeId] || 0;
@@ -4574,7 +4672,7 @@ function rmClientPicker(inR) {
   const all = DB.shipments.filter(s => s.recipeId === currentRecipeId).map(s => (s.client || '').trim());
   const clients = [...new Set(all)].sort((a, b) => ABC.compare(a || '\uffff', b || '\uffff'));
   if (!clients.length) return '';
-  const rows = inR.filter(e => e.qty < 0 && (!rmClient || e.client === rmClient));
+  const rows = inR.filter(e => e.qty < 0 && !e.wo && !e.adj && (!rmClient || e.client === rmClient));
   const kgSum = rows.reduce((t, e) => t - e.qty, 0), money = rows.reduce((t, e) => t + (e.sum || 0), 0);
   return `<select class="finp rm-client" onchange="setRmClient(this.value)">
       <option value="">Усі покупці</option>
@@ -4598,7 +4696,7 @@ function renderRecipeMoves() {
   const closing = inR.length ? inR[inR.length - 1].after : (r.from ? opening : current);
   // «Вироблено» – за датою виробництва (разом із партіями, що ще на витримці)
   const made = DB.productions.filter(p => p.recipeId === currentRecipeId && inRange(r, p.date)).reduce((s, p) => s + p.totalKg, 0);
-  const shipped = inR.filter(e => e.qty < 0).reduce((s, e) => s - e.qty, 0);
+  const shipped = inR.filter(e => e.qty < 0 && !e.wo && !e.adj).reduce((s, e) => s - e.qty, 0);
   const aging = agingBatches(currentRecipeId);
   const agingKg = aging.reduce((s, p) => s + p.totalKg, 0);
   const kg = n => kgFmt(n);
@@ -4611,11 +4709,11 @@ function renderRecipeMoves() {
       <div class="rm-tile${rmFilter === 'stock' ? ' active' : ''}" onclick="setRmFilter('stock')"><span>${r.to ? 'На кінець періоду' : 'На складі зараз'}</span><b>${kg(r.to ? closing : current)}</b></div>
     </div>
     ${rmFilter ? `<div class="rm-filter"><span>${{ made: 'Показано: виробництво та витримка', aging: 'Показано: партії, що зараз на витримці', ship: 'Показано: відвантаження', stock: 'Показано: рух складу (надходження та відвантаження)' }[rmFilter]}${rmFilter === 'aging' && aging.length ? ` <button type="button" onclick="openAgingInfo('${currentRecipeId}')">Детально · готово достроково</button>` : ''}${rmFilter === 'ship' ? rmClientPicker(inR) : ''}</span><button type="button" onclick="setRmFilter('')">Показати все ×</button></div>` : ''}
-    ${(() => { const rows = inR.filter(e => !rmFilter || (rmFilter === 'made' ? e.qty > 0 || e.info : rmFilter === 'aging' ? e.aging : rmFilter === 'ship' ? e.qty < 0 && (!rmClient || e.client === rmClient) : !e.info)); return rows.length; })() ? `<table class="fin-table rm-table">
+    ${(() => { const rows = inR.filter(e => !rmFilter || (rmFilter === 'made' ? (e.qty > 0 && !e.adj) || e.info : rmFilter === 'aging' ? e.aging : rmFilter === 'ship' ? e.qty < 0 && !e.wo && !e.adj && (!rmClient || e.client === rmClient) : !e.info)); return rows.length; })() ? `<table class="fin-table rm-table">
       <thead><tr><th>Дата</th><th style="text-align:left">Операція</th><th style="text-align:left">Клієнт / примітка</th><th>Кількість</th><th>Залишок</th></tr></thead>
-      <tbody>${[...inR].filter(e => !rmFilter || (rmFilter === 'made' ? e.qty > 0 || e.info : rmFilter === 'aging' ? e.aging : rmFilter === 'ship' ? e.qty < 0 && (!rmClient || e.client === rmClient) : !e.info)).reverse().map(e => `<tr${e.info ? ` class="rm-info${e.aging ? ' rm-wait' : ''}"` : ''}>
+      <tbody>${[...inR].filter(e => !rmFilter || (rmFilter === 'made' ? (e.qty > 0 && !e.adj) || e.info : rmFilter === 'aging' ? e.aging : rmFilter === 'ship' ? e.qty < 0 && !e.wo && !e.adj && (!rmClient || e.client === rmClient) : !e.info)).reverse().map(e => `<tr${e.info ? ` class="rm-info${e.aging ? ' rm-wait' : ''}"` : ''}>
         <td class="muted" style="text-align:left">${new Date(e.date).toLocaleDateString('uk-UA', { day:'2-digit', month:'2-digit', year:'numeric' })}</td>
-        <td style="text-align:left">${e.type}${e.aging ? ' <span class="rm-tag">триває</span>' : ''}${e.note ? `<div class="rm-sub">${escHtml(e.note)}</div>` : ''}</td>
+        <td style="text-align:left">${e.type}${e.aging ? ' <span class="rm-tag">триває</span>' : ''}</td>
         <td class="muted" style="text-align:left;white-space:normal">${escHtml(e.note)}</td>
         ${e.info ? `<td class="rm-infoqty">${kg(e.infoQty)}</td>` : `<td class="${e.qty > 0 ? 'up' : 'down'}">${e.qty > 0 ? '+' : '−'}${kg(Math.abs(e.qty))}</td>`}
         <td>${kg(e.after)}</td>
@@ -5035,7 +5133,7 @@ async function testSheetsConnection() {
     await fetch(url, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ sheet: '_test', headers: ['Тест'], row: ['ping_' + Date.now()] }) });
     if (el) el.innerHTML = '<span style="color:var(--green)">✓ Запит відправлено – перевірте таблицю (лист «_test»)</span>';
   } catch(e) {
-    if (el) el.innerHTML = '<span style="color:var(--red)">✗ Помилка: ' + e.message + '</span>';
+    if (el) el.innerHTML = '<span style="color:var(--red)">✗ Помилка: ' + escHtml(e.message) + '</span>';
   }
 }
 function copyAppsScript() {
@@ -5050,8 +5148,8 @@ function renderExpenses() {
   if (extraExpenses.length === 0) { list.innerHTML = ''; return; }
   list.innerHTML = extraExpenses.map(e => `
     <div class="expense-item">
-      <span class="ename">${e.name}</span>
-      <input class="eamt-input" type="number" value="${e.amount}" min="0" step="100"
+      <span class="ename">${escHtml(e.name)}</span>
+      <input class="eamt-input" type="number" value="${escHtml(e.amount)}" min="0" step="100"
         title="Клікніть щоб змінити суму"
         onchange="updateExpense(${e.id}, this.value)"
         onkeydown="if(event.key==='Enter')this.blur()">
@@ -5301,20 +5399,20 @@ function renderRecipeList() {
     const mg = (tp > 0 && perKg > 0) ? Math.round((tp - perKg) / tp * 100) : null;
     const mCls = mg !== null ? (mg > 40 ? 'green' : mg > 20 ? 'amber' : 'red') : '';
     const marginBadge = mg !== null ? `<span class="rlc-margin ${mCls}">${mg}% маржа</span>` : '';
-    const priceRow = `<div class="rlc-price-row" onclick="event.stopPropagation()"><span class="rlc-price-lbl">Ціна продажу:</span><input type="number" class="rlc-price-inp" value="${tp||''}" placeholder="грн/кг" onclick="event.stopPropagation()" onchange="setRecipeTargetPrice('${r.id}',this.value)">${marginBadge}</div>`;
+    const priceRow = `<div class="rlc-price-row" onclick="event.stopPropagation()"><span class="rlc-price-lbl">Ціна продажу:</span><input type="number" class="rlc-price-inp" value="${escHtml(tp||'')}" placeholder="грн/кг" onclick="event.stopPropagation()" onchange="setRecipeTargetPrice('${r.id}',this.value)">${marginBadge}</div>`;
     return `<div class="rlc" onclick="openRecipeFromList('${r.id}')">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
         <div class="rlc-catbadge ${cat === 'elsewhere' ? 'elsw' : cat === 'tester' ? 'tstr' : 'perm'}" style="margin-bottom:0">${catLabel}</div>
         <span style="display:flex;align-items:center;gap:6px">${cat === 'tester' ? `<button type="button" class="rlc-approve" onclick="event.stopPropagation();approveTester('${r.id}')">✓ Затвердити</button>` : ''}<button class="rlc-del-btn" data-delete-id="${r.id}" onclick="event.stopPropagation();deleteRecipeFromList('${r.id}')" title="Видалити рецепт">×</button></span>
       </div>
       <div class="rlc-head">
-        <div class="rlc-name">${r.name.replace(/^(TK|ТК)\s+/i,'')}</div>
+        <div class="rlc-name">${escHtml(r.name.replace(/^(TK|ТК)\s+/i,''))}</div>
         <div>
           <div class="rlc-cost-num">${fmtH(perKg)}</div>
           <div class="rlc-cost-unit">грн за 1 кг</div>
         </div>
       </div>
-      ${r.description ? `<div class="rlc-desc">${r.description.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>` : ''}
+      ${r.description ? `<div class="rlc-desc">${escHtml(r.description)}</div>` : ''}
       ${missingFl.length ? `<div class="rlc-meta"><div class="flav-missing" title="${escHtml(missingFl.join(', '))}">Є ароматизатори, яких немає у списку</div></div>` : ''}
       ${priceRow}
       <div class="rlc-stock${stockKg === 0 ? ' zero' : ''}">На складі: <b>${kgFmt(stockKg)}</b></div>
@@ -5473,7 +5571,7 @@ function refreshAgingDialog() {
         <div class="aging-bar"><i style="width:${pct.toFixed(1)}%"></i></div>
         <div class="aging-dates">
           <span>Виготовлено: <b>${fmtDT(p.agingStart || p.date, true)}</b></span>
-          <span>Витримка: <b>${p.agingDays} ${plural(Math.round(p.agingDays), 'день', 'дні', 'днів')}</b></span>
+          <span>Витримка: <b>${escHtml(p.agingDays)} ${plural(Math.round(p.agingDays), 'день', 'дні', 'днів')}</b></span>
           <span>Готово: <b>${fmtDT(p.agingUntil, true)}</b></span>
         </div>
         ${p.note ? `<div class="aging-note">${escHtml(p.note)}</div>` : ''}
@@ -5922,8 +6020,8 @@ function renderOpexLog() {
   const cats = OPEX_CATS.filter(c => byCat[c.id]).concat(Object.keys(byCat).filter(k => !OPEX_CATS.some(c => c.id === k)).map(k => ({ id:k, label:k, color:'#A1A1AA' })));
   if (sumEl) sumEl.innerHTML = `
     <div class="opex-total"><span>Разом за період</span><b>${fmtMoney(total)}</b></div>
-    <div class="opex-bar">${cats.map(c => `<i style="width:${byCat[c.id]/total*100}%;background:${c.color}" title="${c.label}"></i>`).join('')}</div>
-    <div class="opex-legend">${cats.map(c => `<span><i style="background:${c.color}"></i>${c.label}<b>${fmtMoney(byCat[c.id])}</b><em>${fmtPct(byCat[c.id]/total)}</em></span>`).join('')}</div>`;
+    <div class="opex-bar">${cats.map(c => `<i style="width:${byCat[c.id]/total*100}%;background:${c.color}" title="${escHtml(c.label)}"></i>`).join('')}</div>
+    <div class="opex-legend">${cats.map(c => `<span><i style="background:${c.color}"></i>${escHtml(c.label)}<b>${fmtMoney(byCat[c.id])}</b><em>${fmtPct(byCat[c.id]/total)}</em></span>`).join('')}</div>`;
   el.innerHTML = list.map(e => {
     const c = opexCat(e.category);
     return `<div class="opex-item">
@@ -6139,9 +6237,9 @@ function reportClients() {
   const map = {};
   DB.shipments.filter(s => inRange(r, s.date) && fShip(s)).forEach(s => {
     const name = (s.client || '').trim() || 'Без клієнта';
-    if (!map[name]) map[name] = { name, n: 0, kg: 0, revenue: 0, cost: 0, last: s.date };
+    if (!map[name]) map[name] = { name, n: 0, ords: new Set(), kg: 0, revenue: 0, cost: 0, last: s.date };
     const m = map[name];
-    m.n++; m.kg += s.amountKg; m.revenue += s.totalSum || 0; m.cost += shipCostOf(s);
+    m.ords.add(s.orderId || s.id); m.n = m.ords.size; m.kg += s.amountKg; m.revenue += s.totalSum || 0; m.cost += shipCostOf(s);
     if (s.date > m.last) m.last = s.date;
   });
   const rows = Object.values(map).map(m => ({ ...m, profit: m.revenue - m.cost }));
@@ -6245,7 +6343,7 @@ function reportStock() {
         <td><span class="sg-arrow"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3.5 2l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${g.group}</td><td class="muted">${g.items.filter(i => i.qty > 0.0005).length} з ${g.items.length}</td><td>${fmtKgRep(stockKg(g.items))}</td>
         <td><div class="share"><span class="bar"><i style="width:${total > 0 ? g.value/total*100 : 0}%"></i></span>${fmtPct(total > 0 ? g.value/total : 0)}</div></td><td>${fmtMoney(g.value)}</td>
       </tr>${[...g.items].sort((a, b) => ABC.compare(a.name, b.name)).map(i => `<tr class="sg-item${i.qty > 0.0005 ? '' : ' zero'}" data-sg="${gi}">
-        <td>${escHtml(i.name)}${i.note ? `<span class="muted"> · ${i.note}</span>` : ''}</td><td></td><td class="muted">${fmtQty(i.qty, i.unit)} ${i.unit}</td><td class="muted">${i.cpk ? fmtMoney(i.cpk) + '/' + (i.unit === 'г' ? 'кг' : i.unit) : '–'}</td><td>${fmtMoney(i.value)}</td>
+        <td>${escHtml(i.name)}${i.note ? `<span class="muted"> · ${escHtml(i.note)}</span>` : ''}</td><td></td><td class="muted">${fmtQty(i.qty, i.unit)} ${i.unit}</td><td class="muted">${i.cpk ? fmtMoney(i.cpk) + '/' + (i.unit === 'г' ? 'кг' : i.unit) : '–'}</td><td>${fmtMoney(i.value)}</td>
       </tr>`).join('')}`).join('')}
       <tr class="tot hl"><td>Разом запаси</td><td></td><td>${fmtKgRep(groups.reduce((t, g) => t + stockKg(g.items), 0))}</td><td></td><td>${fmtMoney(total)}</td></tr>
       </tbody>
@@ -6398,7 +6496,7 @@ function reportMoves() {
       <thead><tr><th style="text-align:left">Дата</th><th style="text-align:left">Операція</th><th style="text-align:left">Деталі</th><th>Надійшло</th><th>Витрачено</th><th>Залишок</th></tr></thead>
       <tbody>${m.inR.map(e => `<tr>
         <td class="muted" style="text-align:left">${new Date(e.date).toLocaleDateString('uk-UA', { day:'2-digit', month:'2-digit', year:'numeric' })}</td>
-        <td style="text-align:left">${e.type}</td>
+        <td style="text-align:left">${escHtml(e.type)}</td>
         <td class="muted" style="text-align:left;white-space:normal">${escHtml(e.note)}</td>
         <td class="up">${e.qty > 0 ? '+' + q(e.qty) : ''}</td>
         <td class="down">${e.qty < 0 ? '−' + q(-e.qty) : ''}</td>
@@ -6569,7 +6667,7 @@ function reportAging() {
           <td>${fmtDT(x.next)}</td>
           <td><div class="share"><span class="bar aging-progress"><i style="width:${pctOf(first).toFixed(0)}%"></i></span>${fmtLeft(nextEnd - now)}</div></td></tr>
         ${batches.map(p => `<tr class="sg-item" data-sg="ag${gi}">
-          <td><span class="muted">Виготовлено</span> ${fmtDT(p.agingStart || p.date)}<span class="muted"> · ${p.agingDays} дн</span>${p.note ? `<div class="muted" style="font-size:11px">${escHtml(p.note)}</div>` : ''}<button type="button" class="ops-btn outline sm mob-only no-pdf" onclick="event.stopPropagation();releaseBatchNow('${p.id}').then(()=>switchReport('aging'))">Готово достроково</button></td>
+          <td><span class="muted">Виготовлено</span> ${fmtDT(p.agingStart || p.date)}<span class="muted"> · ${escHtml(p.agingDays)} дн</span>${p.note ? `<div class="muted" style="font-size:11px">${escHtml(p.note)}</div>` : ''}<button type="button" class="ops-btn outline sm mob-only no-pdf" onclick="event.stopPropagation();releaseBatchNow('${p.id}').then(()=>switchReport('aging'))">Готово достроково</button></td>
           <td class="no-pdf"><button type="button" class="ops-btn outline sm" onclick="event.stopPropagation();releaseBatchNow('${p.id}').then(()=>switchReport('aging'))">Готово достроково</button></td>
           <td class="aging-val">${kgFmt(p.totalKg)}</td>
           <td>${fmtDT(p.agingUntil)}</td>
@@ -6816,14 +6914,21 @@ const PDF_CSS = `
   .ts-out td{font-weight:600;border-top:1px solid #A1A1AA}`;
 
 // ── PDF: готовий файл, що завантажується одразу (без вікна друку) ──
+// Зовнішні бібліотеки завантажуються лише з перевіркою цілісності (SRI): підмінений файл браузер не виконає
+const LIB_SRI = {
+  'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js': 'sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H',
+  'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js': 'sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk',
+  'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js': 'sha384-OUW9euuUyxyHcAhTqbhI+Iyb8LMssXt/cpz0yXhs9UWG2/R/uaWdakx/4cfww7Vb',
+};
 const PDF_LIBS = [
-  'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+  'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
+  'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
 ];
 function loadScriptOnce(src) {
   return new Promise((resolve, reject) => {
     if (document.querySelector(`script[data-src="${src}"]`)) return resolve();
     const el = document.createElement('script');
+    if (LIB_SRI[src]) { el.integrity = LIB_SRI[src]; el.crossOrigin = 'anonymous'; }
     el.src = src; el.dataset.src = src; el.async = true;
     el.onload = () => resolve();
     el.onerror = () => { el.remove(); reject(new Error('Не вдалося завантажити ' + src)); };
@@ -7247,60 +7352,13 @@ function updateFileSaveUI(on,name){
   lbl.textContent=on?(name||'Файл'):'Файл';
   btn.title=on?('Файл: '+name+'\nНатисни щоб змінити'):'Підключити файл для збереження даних';
 }
-async function writeToSaveFile(){
-  if(!g_fileHandle)return;
-  try{
-    let perm=await g_fileHandle.queryPermission({mode:'readwrite'});
-    if(perm!=='granted'){perm=await g_fileHandle.requestPermission({mode:'readwrite'});}
-    if(perm!=='granted')return;
-    const w=await g_fileHandle.createWritable();
-    await w.write(JSON.stringify(DB,null,2));
-    await w.close();
-  }catch(e){console.warn('writeToSaveFile',e);}
-}
+// Збереження в незашифрований файл вимкнено: воно обходило шифрування даних
+async function writeToSaveFile(){}
 function showToast(msg,dur=3500){const t=gn('toastMsg');if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(t._tmr);t._tmr=setTimeout(()=>t.classList.remove('show'),dur);}
 
-async function connectSaveFile(){
-  if(!window.showSaveFilePicker){showToast('File System API не підтримується. Використовуйте Chrome або Edge 86+.');return;}
-  try{
-    const h=await window.showSaveFilePicker({
-      suggestedName:'toolkit_data.json',
-      types:[{description:'JSON Data',accept:{'application/json':['.json']}}]
-    });
-    g_fileHandle=h;
-    await idbSet('fh',h);
-    await writeToSaveFile();
-    updateFileSaveUI(true,h.name);
-  }catch(e){if(e.name!=='AbortError')console.warn('connectSaveFile',e);}
-}
+// Старе підключення файлу забуваємо (дані з нього більше не читаються і туди не пишуться)
 async function initFileSave(){
-  if(!window.showSaveFilePicker)return;
-  try{
-    const h=await idbGet('fh');
-    if(!h)return;
-    const perm=await h.queryPermission({mode:'readwrite'});
-    if(perm==='denied')return;
-    g_fileHandle=h;
-    updateFileSaveUI(true,h.name);
-    if(perm==='granted'){
-      try{
-        const file=await h.getFile();
-        const text=await file.text();
-        const data=JSON.parse(text);
-        if(data&&data.prices){
-          applyDB(data);
-          migrateFlavors();
-          resetRecipesOnce();
-          resetStockOnce();
-          addSrFlavorsOnce();
-          initStockOnce();
-          coolerToFlavorOnce();
-          try{localStorage.setItem(DB_KEY,JSON.stringify(DB));}catch{}
-          refreshAllUI();
-        }
-      }catch(e){console.warn('initFileSave read',e);}
-    }
-  }catch(e){console.warn('initFileSave',e);}
+  try{ if(await idbGet('fh')) await idbSet('fh',null); }catch{}
 }
 
 // ── Inventory (Склад) ──────────────────────────────────────
@@ -7402,7 +7460,7 @@ function renderInvAromaManage() {
         <div class="inv-label" ondblclick="renameAromaPrompt(${f.id})" title="Двічі клацніть, щоб перейменувати">${escHtml(f.name)}</div>
         <div class="inv-qty ${low ? 'low' : (warn ? 'warn' : 'ok')}">${kgFmt(qty)}</div>
         ${invPriceCell(fprice, 'receipt')}
-        <input type="number" class="inv-min-inp" value="${minV || ''}" placeholder="мін" title="Мін. залишок (кг)" step="0.1" onchange="setInvMin('${key}',this.value)">
+        <input type="number" class="inv-min-inp" value="${minV || ''}" placeholder="мін" title="Мін. залишок (кг)" step="0.1" data-key="${escHtml(key)}" onchange="setInvMin(this.dataset.key,this.value)">
         <button class="x-del inv-x" onclick="deleteAroma(${f.id})" title="Видалити ароматизатор">×</button>
       </div>`;
     });
@@ -7497,10 +7555,10 @@ function renderInventory() {
       groupTotal += itemVal;
       const priceCell = invPriceCell(cpk, isPriceEditable(item.key) ? 'receipt' : 'tk');
       html += `<div class="inv-row inv-row5${low ? ' inv-low' : (warn ? ' inv-warn' : '')}">
-        <div class="inv-label">${item.name}</div>
+        <div class="inv-label">${escHtml(item.name)}</div>
         <div class="inv-qty ${low ? 'low' : (warn ? 'warn' : 'ok')}">${disp} ${item.unit}</div>
         ${priceCell}
-        <input type="number" class="inv-min-inp" value="${minV||''}" placeholder="мін" title="Мін. залишок (${item.unit})" step="${item.unit==='г'?100:0.1}" onchange="setInvMin('${item.key}',this.value)">
+        <input type="number" class="inv-min-inp" value="${minV||''}" placeholder="мін" title="Мін. залишок (${item.unit})" step="${item.unit==='г'?100:0.1}" data-key="${escHtml(item.key)}" onchange="setInvMin(this.dataset.key,this.value)">
         <div></div>
       </div>`;
     });
@@ -7576,7 +7634,7 @@ function renderFinishedGoods() {
       const name = r.name.replace(/^(TK|ТК)\s+/i,'');
       const low = kg < 0.001;
       return `<div class="inv-row${low ? ' inv-low' : ''}">
-        <div class="inv-label">${name}</div>
+        <div class="inv-label">${escHtml(name)}</div>
         <div class="inv-qty ${low ? 'low' : 'ok'}">${kgFmt(kg)}</div>
         <div></div>
       </div>`;
@@ -7593,7 +7651,7 @@ function populateReceiptSelect() {
   const sel = gn('receiptItem');
   if (!sel) return;
   sel.innerHTML = `<option value="" hidden>Оберіть позицію…</option><option value="__new__" data-unit="кг">+ Нова позиція…</option>` +
-    items.map(it => `<option value="${it.key}" data-unit="${it.unit}">${it.name} (${it.unit})</option>`).join('');
+    items.map(it => `<option value="${escHtml(it.key)}" data-unit="${escHtml(it.unit)}">${escHtml(it.name)} (${escHtml(it.unit)})</option>`).join('');
   sel.selectedIndex = 0;
   if (gn('receiptQty')) gn('receiptQty').value = '';
   if (gn('receiptPrice')) gn('receiptPrice').value = '';
@@ -7760,8 +7818,8 @@ function renderReceiptLog() {
   const fmtDate = iso => new Date(iso).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' });
   el.innerHTML = filtered.slice(0, 60).map(r => `<div class="log-entry">
     <div class="log-date">${fmtDate(r.date)}</div>
-    <div class="log-rname">${r.itemName}${r.price ? ' <span style="font-size:11px;color:var(--text2)">· ' + r.price.toLocaleString('uk-UA') + ' грн/кг</span>' : ''}</div>
-    <div class="log-right"><span class="log-amt" style="color:var(--green)">+${r.qty} ${r.unit}</span><button class="log-del" onclick="deleteReceipt('${r.id}')" title="Скасувати прихід">×</button></div>
+    <div class="log-rname">${escHtml(r.itemName)}${r.price ? ' <span style="font-size:11px;color:var(--text2)">· ' + r.price.toLocaleString('uk-UA') + ' грн/кг</span>' : ''}</div>
+    <div class="log-right"><span class="log-amt" style="color:var(--green)">+${escHtml(r.qty)} ${escHtml(r.unit)}</span><button class="log-del" onclick="deleteReceipt('${r.id}')" title="Скасувати прихід">×</button></div>
   </div>`).join('');
 }
 
@@ -7799,8 +7857,8 @@ function populateAuditGrid() {
       const agKg = item.fg ? agingBatches(item.key.slice(3)).reduce((a, p) => a + (p.totalKg || 0), 0) : 0;
       const sysQ = qty + agKg;
       const fq = item.unit==='г' ? (+sysQ.toFixed(0)).toLocaleString('uk-UA') : (+sysQ.toFixed(3)).toLocaleString('uk-UA', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-      html += `<div class="inv-row aud-row" data-label="${item.name.toLowerCase()}">
-        <div class="inv-label">${item.name}${agKg > 0 ? `<div class="aud-aging">враховано ${kgFmt(agKg)} на витримці – рахуйте разом з нею</div>` : ''}</div>
+      html += `<div class="inv-row aud-row" data-label="${escHtml(item.name.toLowerCase())}">
+        <div class="inv-label">${escHtml(item.name)}${agKg > 0 ? `<div class="aud-aging">враховано ${kgFmt(agKg)} на витримці – рахуйте разом з нею</div>` : ''}</div>
         <div class="aud-sys" title="Залишок за обліком">${fq}</div>
         <input type="number" inputmode="decimal" id="aud_${safeId}" data-key="${escHtml(item.key)}" data-aging="${agKg}" class="finp aud-inp" value="" placeholder="0" min="0" step="${item.unit==='г' ? '1' : '0.001'}" style="padding:4px 8px;height:30px;font-size:13px">
         <div style="font-size:12px;color:var(--text2)">${item.unit}</div>
@@ -7905,7 +7963,7 @@ function populateWriteoffSelect() {
   const sel = gn('writeoffItem');
   if (!sel) return;
   const fg = [...DB.recipes].sort((a, b) => a.name.localeCompare(b.name, 'uk'));
-  sel.innerHTML = `<option value="" hidden>Оберіть позицію…</option><optgroup label="Склад">${items.map(it => `<option value="${it.key}" data-unit="${it.unit}">${it.name} (${it.unit})</option>`).join('')}</optgroup>`
+  sel.innerHTML = `<option value="" hidden>Оберіть позицію…</option><optgroup label="Склад">${items.map(it => `<option value="${escHtml(it.key)}" data-unit="${escHtml(it.unit)}">${escHtml(it.name)} (${escHtml(it.unit)})</option>`).join('')}</optgroup>`
     + (fg.length ? `<optgroup label="Готова продукція">${fg.map(r => `<option value="fg_${r.id}" data-unit="кг">${escHtml(r.name)} (кг)</option>`).join('')}</optgroup>` : '');
   sel.selectedIndex = 0;
   if (gn('writeoffQty')) gn('writeoffQty').value = '';
@@ -7967,8 +8025,8 @@ function renderWriteoffLog() {
   const fmtDate = iso => new Date(iso).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' });
   el.innerHTML = filtered.slice(0, 50).map(w => `<div class="log-entry">
     <div class="log-date">${fmtDate(w.date)}</div>
-    <div class="log-rname">${w.itemName} <span style="font-size:11px;color:var(--text2)">– ${w.reason}</span></div>
-    <div class="log-right"><span class="log-amt" style="color:var(--red)">−${w.qty}</span><button class="log-del" onclick="deleteWriteoff('${w.id}')" title="Скасувати списання">×</button></div>
+    <div class="log-rname">${escHtml(w.itemName)} <span style="font-size:11px;color:var(--text2)">– ${escHtml(w.reason)}</span></div>
+    <div class="log-right"><span class="log-amt" style="color:var(--red)">−${escHtml(w.qty)}</span><button class="log-del" onclick="deleteWriteoff('${w.id}')" title="Скасувати списання">×</button></div>
   </div>`).join('');
 }
 
@@ -7976,8 +8034,14 @@ async function deleteWriteoff(id) {
   const w = (DB.writeoffs || []).find(x => x.id === id);
   if (!w) return;
   const back = (w.before != null && w.after != null) ? (w.before - w.after) : w.qty;
-  if (!await uiConfirm(`Скасувати списання «${w.itemName}» −${w.qty}?\nНа склад повернеться ${+back.toFixed(3)}.`)) return;
-  DB.inventory[w.key] = (DB.inventory[w.key] || 0) + back;
+  const isFg = String(w.key).startsWith('fg_'), rid = isFg ? w.key.slice(3) : null;
+  const fgExists = isFg && DB.recipes.some(r => r.id === rid);
+  let msg = `Скасувати списання «${w.itemName}» −${w.qty}?\nНа склад повернеться ${+back.toFixed(3)}.`;
+  if (isFg && !fgExists) msg = `Скасувати списання «${w.itemName}» −${w.qty}?\n\nРецепт видалено – продукцію не буде куди повернути, запис просто видалиться.`;
+  if (!await uiConfirm(msg)) return;
+  // готова продукція повертається в «Готову продукцію», а не в залишки сировини
+  if (isFg) { if (fgExists) DB.finishedGoods[rid] = (DB.finishedGoods[rid] || 0) + back; }
+  else DB.inventory[w.key] = (DB.inventory[w.key] || 0) + back;
   DB.writeoffs = DB.writeoffs.filter(x => x.id !== id);
   saveDB(); renderWriteoffLog(); renderInventory(); renderRecipeList();
   showToast('Списання скасовано');
@@ -8047,7 +8111,7 @@ function openAuditDraft() {
     </div>
     ${!res.rows.length ? '<div class="log-empty">Фактичні залишки збігаються з обліком</div>' :
       `<div class="aud-scroll"><table class="fin-table aud-tbl"><thead><tr><th>Позиція</th><th>Облік</th><th>Факт</th><th>Різниця</th><th>Сума</th></tr></thead><tbody>
-      ${groups.map(g => `<tr class="grp-row"><td colspan="5">${g}</td></tr>` + res.rows.filter(r => r.group === g).sort((x, y) => Math.abs(y.sum) - Math.abs(x.sum)).map(r =>
+      ${groups.map(g => `<tr class="grp-row"><td colspan="5">${escHtml(g)}</td></tr>` + res.rows.filter(r => r.group === g).sort((x, y) => Math.abs(y.sum) - Math.abs(x.sum)).map(r =>
         `<tr class="aud-go" data-k="${escHtml(r.key)}" title="Перерахувати"><td>${escHtml(r.name)}</td><td>${q(r.before, r.unit)}</td><td>${q(r.after, r.unit)}</td><td class="${r.diff > 0 ? 'aud-plus' : 'aud-minus'}">${r.diff > 0 ? '+' : '−'}${q(Math.abs(r.diff), r.unit)}</td><td class="${r.sum >= 0 ? 'aud-plus' : 'aud-minus'}">${r.sum >= 0 ? '+' : '−'}${m(Math.abs(r.sum))}</td></tr>`).join('')).join('')}
       </tbody></table></div>`}
     <div class="aging-foot">Це чернетка – склад ще не змінено. Натисніть рядок, щоб перерахувати позицію, або закрийте розбіжності пересортом.</div>
@@ -8105,7 +8169,7 @@ function populateProdSelect() {
   if (!sel) return;
   sel.innerHTML = '<option value="" hidden>Оберіть продукт…</option>' + [...DB.recipes]
     .sort((a,b) => a.name.localeCompare(b.name,'uk'))
-    .map(r => `<option value="${r.id}">${r.name.replace(/^(TK|ТК)\s+/i,'')}</option>`)
+    .map(r => `<option value="${r.id}">${escHtml(r.name.replace(/^(TK|ТК)\s+/i,''))}</option>`)
     .join('');
   sel.selectedIndex = 0;
   prodAgingFromRecipe();
@@ -8134,7 +8198,7 @@ function renderDeductionRows(deductions) {
     const after = current - qty;
     if (after < -1e-6) shortages.push({ key, name: it.name, unit: it.unit, need: qty, have: current });
     rows += `<div class="prod-prev-row${after < -1e-6 ? ' warn' : ''}">
-      <span class="p-name">${it.name}</span>
+      <span class="p-name">${escHtml(it.name)}</span>
       <span class="p-delta">−${fmtQty(qty, it.unit)} ${it.unit}</span>
       <span class="p-after ${after < -1e-6 ? 'bad' : 'ok'}">${fmtQty(after, it.unit)} ${it.unit}</span>
     </div>`;
@@ -8201,7 +8265,7 @@ function autoMadeHtml(made) {
   const list = Object.entries(made || {}).filter(([, q]) => q > 1e-6);
   if (!list.length) return '';
   return `<div class="auto-made"><div class="am-title">Не вистачає на складі – буде автоматично виготовлено за техкартою:</div>
-    ${list.map(([k, q]) => `<div class="am-row"><span>${invItemInfo(k).name}</span><b>${kgFmt(q)}</b></div>`).join('')}</div>`;
+    ${list.map(([k, q]) => `<div class="am-row"><span>${escHtml(invItemInfo(k).name)}</span><b>${kgFmt(q)}</b></div>`).join('')}</div>`;
 }
 
 function updateProdPreview() {
@@ -8323,13 +8387,13 @@ function renderProdLog() {
     const cost = prodCostOf(p);
     return `<div class="log-entry">
       <div class="log-date">${date}</div>
-      <div class="log-rname">${name}${cost ? ` <span style="font-size:11px;color:var(--text2)">· ${Math.round(cost).toLocaleString('uk-UA')} ₴</span>` : ''}</div>
+      <div class="log-rname">${escHtml(name)}${cost ? ` <span style="font-size:11px;color:var(--text2)">· ${Math.round(cost).toLocaleString('uk-UA')} ₴</span>` : ''}</div>
       <div class="log-right"><span class="log-amt">${kgFmt(p.totalKg)}</span><button class="log-del" onclick="deleteProduction('${p.id}')" title="Скасувати виробництво">×</button></div>
       ${p.released === false ? `<div class="log-note log-aging">На витримці до ${fmtDT(p.agingUntil, true)} · залишилось ${fmtLeft(new Date(p.agingUntil) - Date.now())} <button type="button" class="log-early" onclick="releaseBatchNow('${p.id}')">Готово достроково</button></div>`
-        : (p.earlyRelease ? `<div class="log-note">Витримка ${p.agingDays} дн · готово достроково ${fmtDT(p.agingUntil)} (план ${fmtDT(p.plannedUntil)})</div>`
-        : (p.agingDays ? `<div class="log-note">Витримка ${p.agingDays} дн · готово ${fmtDT(p.agingUntil)}</div>` : ''))}
-      ${p.note ? `<div class="log-note">${p.note.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>` : ''}
-      ${p.autoMade && Object.keys(p.autoMade).length ? `<div class="log-note">Автоматично виготовлено: ${Object.entries(p.autoMade).map(([k, q]) => invItemInfo(k).name + ' ' + q.toFixed(3) + ' кг').join(', ')}</div>` : ''}
+        : (p.earlyRelease ? `<div class="log-note">Витримка ${escHtml(p.agingDays)} дн · готово достроково ${fmtDT(p.agingUntil)} (план ${fmtDT(p.plannedUntil)})</div>`
+        : (p.agingDays ? `<div class="log-note">Витримка ${escHtml(p.agingDays)} дн · готово ${fmtDT(p.agingUntil)}</div>` : ''))}
+      ${p.note ? `<div class="log-note">${escHtml(p.note)}</div>` : ''}
+      ${p.autoMade && Object.keys(p.autoMade).length ? `<div class="log-note">Автоматично виготовлено: ${escHtml(Object.entries(p.autoMade).map(([k, q]) => invItemInfo(k).name + ' ' + (+q).toFixed(3) + ' кг').join(', '))}</div>` : ''}
     </div>`;
   }).join('');
 }
@@ -8366,7 +8430,7 @@ function populateSemiSelect() {
   const prev = sel.value;
   sel.innerHTML = getSemiOptions().map(o => {
     const it = invItemInfo(o.key);
-    return `<option value="${o.key}">${o.name} (на складі ${fmtQty(DB.inventory[o.key] || 0, it.unit)} кг)</option>`;
+    return `<option value="${escHtml(o.key)}">${escHtml(o.name)} (на складі ${fmtQty(DB.inventory[o.key] || 0, it.unit)} кг)</option>`;
   }).join('');
   if (prev && getSemiOptions().some(o => o.key === prev)) sel.value = prev;
 }
@@ -8446,12 +8510,12 @@ function updateSemiPreview() {
   const cpk = getItemCostPerKg(key);
   const name = invItemInfo(key).name;
   el.innerHTML = `<div class="prod-prev">
-    <div class="prod-prev-title">Буде виготовлено: ${kgFmt(kg)} ${name}</div>
+    <div class="prod-prev-title">Буде виготовлено: ${kgFmt(kg)} ${escHtml(name)}</div>
     <div class="prod-prev-cost">Собівартість за техкартою: ${Math.round(cpk * kg).toLocaleString('uk-UA')} грн (${Math.round(cpk).toLocaleString('uk-UA')} грн/кг)</div>
     ${autoMadeHtml(res.made)}
     <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Відрахування зі складу</div>
     ${rows || '<div style="color:var(--text3);font-size:12px">Компоненти не визначені</div>'}
-    ${skipped.length ? `<div class="prod-prev-note">Не знайдено на складі (не списуються): ${skipped.join(', ')}. Щоб списувались – назва компонента має збігатися з назвою позиції складу.</div>` : ''}
+    ${skipped.length ? `<div class="prod-prev-note">Не знайдено на складі (не списуються): ${escHtml(skipped.join(', '))}. Щоб списувались – назва компонента має збігатися з назвою позиції складу.</div>` : ''}
   </div>`;
 }
 
@@ -8503,9 +8567,9 @@ function renderSemiLog() {
   if (!list.length) { el.innerHTML = '<div class="log-empty">Записів немає</div>'; return; }
   el.innerHTML = list.slice(0, 60).map(sp => `<div class="log-entry">
     <div class="log-date">${new Date(sp.date).toLocaleDateString('uk-UA',{day:'2-digit',month:'2-digit'})}</div>
-    <div class="log-rname">${sp.name}${sp.totalCost ? ` <span style="font-size:11px;color:var(--text2)">· ${Math.round(sp.totalCost).toLocaleString('uk-UA')} ₴</span>` : ''}</div>
+    <div class="log-rname">${escHtml(sp.name)}${sp.totalCost ? ` <span style="font-size:11px;color:var(--text2)">· ${Math.round(sp.totalCost).toLocaleString('uk-UA')} ₴</span>` : ''}</div>
     <div class="log-right"><span class="log-amt">+${kgFmt(sp.outKg)}</span><button class="log-del" onclick="deleteSemiProduction('${sp.id}')" title="Скасувати">×</button></div>
-    ${sp.note ? `<div class="log-note">${sp.note.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>` : ''}
+    ${sp.note ? `<div class="log-note">${escHtml(sp.note)}</div>` : ''}
   </div>`).join('');
 }
 
@@ -8645,8 +8709,8 @@ async function confirmOrder() {
   lines.forEach(l => need[l.rid] = (need[l.rid] || 0) + l.kg);
   const editId = gn('shipLines')?.dataset.edit || '';
   const wasEdit = !!editId;
-  const back = {};
-  if (editId) DB.shipments.filter(x => x.orderId === editId).forEach(x => back[x.recipeId] = (back[x.recipeId] || 0) + x.amountKg);
+  const back = {}, oldCpk = {};
+  if (editId) DB.shipments.filter(x => x.orderId === editId).forEach(x => { back[x.recipeId] = (back[x.recipeId] || 0) + x.amountKg; if (x.costPerKg != null) oldCpk[x.recipeId] = x.costPerKg; });
   const bad = Object.entries(need).find(([rid, q]) => q > (DB.finishedGoods[rid] || 0) + (back[rid] || 0) + 0.001);
   if (bad) { showToast('Недостатньо на складі: ' + ordName(DB.recipes.find(r => r.id === bad[0])?.name)); return; }
   if (lines.some(l => !l.price) && !await uiConfirm('У деяких позиціях не вказано ціну – вони підуть з нульовою виручкою. Продовжити?')) return;
@@ -8665,7 +8729,8 @@ async function confirmOrder() {
   const order = { id: editId || 'o_' + ts, no, date, client, phone: (gn('shipPhone')?.value || '').trim(), delivery: (gn('shipDelivery')?.value || '').trim(), note: (gn('shipNote')?.value || '').trim() };
   DB.orders.push(order);
   lines.forEach((l, i) => {
-    const r = DB.recipes.find(x => x.id === l.rid), cpk = shipCostPerKg(r);
+    const r = DB.recipes.find(x => x.id === l.rid);
+    const cpk = oldCpk[r.id] != null ? oldCpk[r.id] : shipCostPerKg(r);   // при редагуванні собівартість відвантаження не переписується
     DB.finishedGoods[r.id] = Math.max(0, (DB.finishedGoods[r.id] || 0) - l.kg);
     DB.shipments.push({ id: 's_' + ts + '_' + i, date, recipeId: r.id, recipeName: r.name, amountKg: l.kg, pricePerKg: l.price, totalSum: l.kg * l.price, client, costPerKg: cpk, totalCost: cpk * l.kg, orderId: order.id, orderNo: no });
     syncToSheets('Відвантаження',
@@ -8843,7 +8908,7 @@ function openAuditResult(id) {
     </div>
     ${!a.before ? '<div class="log-empty">Для цієї інвентаризації не збереглися залишки до підрахунку</div>' : !res.rows.length ? '<div class="log-empty">Фактичні залишки збіглися з обліком</div>' :
       `<div class="aud-scroll"><table class="fin-table aud-tbl"><thead><tr><th>Позиція</th><th>Було</th><th>Стало</th><th>Різниця</th><th>Сума</th></tr></thead><tbody>
-      ${groups.map(g => `<tr class="grp-row"><td colspan="5">${g}</td></tr>` + res.rows.filter(r => r.group === g).sort((x, y) => Math.abs(y.sum) - Math.abs(x.sum)).map(r =>
+      ${groups.map(g => `<tr class="grp-row"><td colspan="5">${escHtml(g)}</td></tr>` + res.rows.filter(r => r.group === g).sort((x, y) => Math.abs(y.sum) - Math.abs(x.sum)).map(r =>
         `<tr><td>${escHtml(r.name)}</td><td>${q(r.before, r.unit)}</td><td>${q(r.after, r.unit)}</td><td class="${r.diff > 0 ? 'aud-plus' : 'aud-minus'}">${r.diff > 0 ? '+' : '−'}${q(Math.abs(r.diff), r.unit)}</td><td class="${r.sum >= 0 ? 'aud-plus' : 'aud-minus'}">${r.sum >= 0 ? '+' : '−'}${m(Math.abs(r.sum))}</td></tr>`).join('')).join('')}
       </tbody></table></div>`}
     ${a.before ? `<div class="aud-undo"><button type="button" class="ops-btn outline sm" onclick="undoAudit('${a.id}')">Скасувати інвентаризацію</button></div>` : ''}
@@ -9068,7 +9133,7 @@ function renderProdReport() {
   el.innerHTML = ``
     + `<table class="rep-table"><thead><tr><th>Рецепт</th><th>Записів</th><th>Вироблено</th><th>Собівартість</th></tr></thead><tbody>`
     + Object.values(stats).map(s => `<tr>
-      <td>${s.name.replace(/^(TK|ТК)\s+/i,'')}</td>
+      <td>${escHtml(s.name.replace(/^(TK|ТК)\s+/i,''))}</td>
       <td>${s.count}</td>
       <td>${kgFmt(s.kg)}</td>
       <td>${Math.round(s.cost).toLocaleString('uk-UA')} ₴</td>
@@ -9156,7 +9221,7 @@ function renderInvWarnings() {
       if (qty < min) {
         const disp = fmtQty(qty, item.unit);
         const minD = item.unit === 'г' ? min.toFixed(0) : min.toFixed(3);
-        warnings.push(`<b>${item.name}</b>: ${disp} ${item.unit} / мін ${minD} ${item.unit}`);
+        warnings.push(`<b>${escHtml(item.name)}</b>: ${disp} ${item.unit} / мін ${minD} ${item.unit}`);
       }
     });
   });
@@ -9166,7 +9231,7 @@ function renderInvWarnings() {
     if (!min) return;
     const qty = DB.inventory[key] || 0;
     if (qty < min) {
-      warnings.push(`<b>${f.name}</b>: ${kgFmt(qty)} / мін ${kgFmt(min)}`);
+      warnings.push(`<b>${escHtml(f.name)}</b>: ${kgFmt(qty)} / мін ${kgFmt(min)}`);
     }
   });
   if (!warnings.length) { el.style.display = 'none'; el.innerHTML = ''; return; }
@@ -9190,7 +9255,7 @@ function populateResortSelects() {
   const opts = items.map(it => {
     const qty = DB.inventory[it.key] || 0;
     const qtyStr = it.unit === 'г' ? qty.toFixed(0) : qty.toFixed(3);
-    return `<option value="${it.key}">${it.name} (${qtyStr} ${it.unit})</option>`;
+    return `<option value="${escHtml(it.key)}">${escHtml(it.name)} (${qtyStr} ${escHtml(it.unit)})</option>`;
   }).join('');
   const blank = '<option value="">– оберіть позицію –</option>';
   const frEl = gn('resortFrom'), toEl = gn('resortTo');
@@ -9239,8 +9304,8 @@ function renderResortLog() {
   const fmtDate = iso => new Date(iso).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' });
   el.innerHTML = list.slice(0, 60).map(r => `<div class="log-entry">
     <div class="log-date">${fmtDate(r.date)}</div>
-    <div class="log-rname">${r.fromName} → ${r.toName}${r.note ? ' <span style="font-size:11px;color:var(--text2)">· ' + r.note + '</span>' : ''}</div>
-    <div class="log-amt" style="color:var(--blue)">↔ ${r.qty.toFixed(3)}</div>
+    <div class="log-rname">${escHtml(r.fromName)} → ${escHtml(r.toName)}${r.note ? ' <span style="font-size:11px;color:var(--text2)">· ' + escHtml(r.note) + '</span>' : ''}</div>
+    <div class="log-amt" style="color:var(--blue)">↔ ${(+r.qty || 0).toFixed(3)}</div>
   </div>`).join('');
 }
 
