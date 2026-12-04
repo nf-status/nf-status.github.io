@@ -738,6 +738,18 @@ tr.rm-info td{color:var(--text3);}
 tr.rm-info td:nth-child(2){color:var(--text2);}
 tr.rm-wait td{background:#FFFBF3;}
 .rm-infoqty{color:#9A6A1F!important;}
+.wh-tag{display:inline-block;font-size:10.5px;font-weight:500;color:#2F5D8A;background:#E3EEF9;border-radius:4px;padding:0 5px;margin-left:4px;vertical-align:1px;}
+.wh-sub{display:block;font-size:11px;font-weight:400;color:var(--text3);margin-top:1px;}
+.wh-bar{display:flex;align-items:center;margin:0 0 12px;}
+.wh-bar .ls-seg{margin:0!important;}
+.tr-head{display:grid;grid-template-columns:1fr 170px 32px;gap:8px;font-size:11px;color:var(--text3);margin-bottom:6px;}
+.tr-line{display:grid;grid-template-columns:1fr 170px 32px;gap:8px;margin-bottom:8px;align-items:center;}
+.tr-line .ss,.tr-line select{min-width:0;}
+.tr-qty-wrap{display:flex;gap:6px;align-items:center;}
+.tr-qty-wrap .finp{min-width:0;flex:1;}
+.tr-all{border:0;background:rgba(118,118,128,.12);color:var(--text2);font:inherit;font-size:12px;border-radius:8px;padding:6px 9px;cursor:pointer;}
+.tr-line.short .tr-qty{border-color:var(--red);color:var(--red);}
+@media (max-width:640px){.tr-head{display:none}.tr-line{grid-template-columns:1fr 32px}.tr-line .tr-qty-wrap{grid-column:1;grid-row:2}}
 .rm-tag{display:inline-block;font-size:10.5px;font-weight:500;color:#9A6A1F;background:#FFF0D4;border-radius:4px;padding:0 5px;margin-left:4px;vertical-align:1px;}
 .rm-sub{display:none;}
 @media (max-width:640px){
@@ -1635,7 +1647,7 @@ html body .chip-seg > .filter-chip.active,html body .sklad-subnav .sklad-sub-btn
 .ord-line .ol-kg,.ord-line .ol-price{text-align:center;}
 .ord-line .ol-sum{text-align:center;font-size:13px;color:var(--text2);font-variant-numeric:tabular-nums;}
 .ord-line.short .ol-kg{box-shadow:inset 0 0 0 1.5px var(--red)!important;color:var(--red);}
-.ord-line .ol-del{background:none;border:0;color:var(--text3);font-size:17px;cursor:pointer;padding:0;}
+.ord-line .ol-del,.tr-line .ol-del{background:none;border:0;color:var(--text3);font-size:17px;cursor:pointer;padding:0;}
 .ord-add{width:100%;height:38px;border:1px dashed rgba(60,60,67,.25);border-radius:999px;background:transparent;color:var(--text1);font-size:13.5px;cursor:pointer;margin-top:2px;}
 .ord-add:hover{background:#fff;}
 .ord-entry{align-items:start!important;}
@@ -1989,6 +2001,7 @@ document.documentElement.classList.add('locked', 'decoy');
       <button class="sklad-sub-btn" data-page="vidvantazhennia" onclick="switchSkladPage('vidvantazhennia')">Відвантаження</button>
       <button class="sklad-sub-btn" data-page="pryhid" onclick="switchSkladPage('pryhid')">Прихід</button>
       <button class="sklad-sub-btn" data-page="spysannia" onclick="switchSkladPage('spysannia')">Списання</button>
+      <button class="sklad-sub-btn" data-page="peremishchennia" onclick="switchSkladPage('peremishchennia')">Переміщення</button>
       <button class="sklad-sub-btn" data-page="inventaryzatsia" onclick="switchSkladPage('inventaryzatsia')">Інвентаризація</button>
     </div>
 
@@ -1996,6 +2009,7 @@ document.documentElement.classList.add('locked', 'decoy');
     <div class="sklad-subpage active" id="sklPage-zalishky">
       <div class="ops-box">
         <div class="ops-title"><span>Складські залишки</span><div class="ops-actions"><div class="sx" data-target="sklGrid"><input class="sx-inp" type="text" enterkeyhint="search" autocomplete="off" oninput="sxFilter(this)" onkeydown="if(event.key==='Escape')sxClose(this)"><button type="button" class="sx-btn" onclick="sxToggle(this)" title="Пошук" aria-label="Пошук"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div></div></div>
+        <div class="wh-bar"><span class="ls-seg" id="invWhSeg"><button type="button" class="filter-chip active" data-wh="all" onclick="setInvWh('all')">Усі склади</button><button type="button" class="filter-chip" data-wh="main" onclick="setInvWh('main')">Основний</button><button type="button" class="filter-chip" data-wh="garage" onclick="setInvWh('garage')">Гараж</button></span></div>
         <div id="invWarnBanner" class="inv-warn-banner" style="display:none"></div>
         <div id="sklGrid"></div>
       </div>
@@ -2086,6 +2100,12 @@ document.documentElement.classList.add('locked', 'decoy');
           <input type="text" id="shipDelivery" class="finp" placeholder="Місто, відділення / адреса">
         </div>
       </div>
+      <div class="g2" style="margin-bottom:12px">
+        <div class="field"><label>Склад відвантаження</label>
+          <select id="shipWh" class="finp" style="height:36px;padding:0 8px" onchange="refreshOrderLineOptions();updateOrderPreview()"><option value="main">Основний склад</option><option value="garage">Склад гараж</option></select>
+        </div>
+        <div></div>
+      </div>
       <div class="ord-head"><span>Позиція</span><span>Кількість, кг</span><span>Ціна, грн/кг</span><span>Сума</span><span></span></div>
       <div class="ord-lines" id="shipLines"></div>
       <button type="button" class="ord-add" onclick="addOrderLine()">+ Додати позицію</button>
@@ -2105,6 +2125,12 @@ document.documentElement.classList.add('locked', 'decoy');
     <div class="sklad-subpage" id="sklPage-inventaryzatsia">
       <div class="ops-box">
         <div class="ops-title"><span>Введіть фактичні залишки</span><div class="ops-actions"><div class="sx" data-target="auditGrid"><input class="sx-inp" type="text" enterkeyhint="search" autocomplete="off" oninput="sxFilter(this)" onkeydown="if(event.key==='Escape')sxClose(this)"><button type="button" class="sx-btn" onclick="sxToggle(this)" title="Пошук" aria-label="Пошук"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></div><div class="pdf-wrap" style="position:relative"><button type="button" class="sx-dl" onclick="toggleAudPdfMenu(event)" title="Бланки інвентаризації" aria-label="Бланк інвентаризації"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg></button><div class="pdf-menu" id="audPdfMenu"><button type="button" onclick="closePopovers();exportAuditBlankPDF(false)">Порожній бланк</button><button type="button" onclick="closePopovers();exportAuditBlankPDF(true)">Бланк з останньою інвентаризацією</button></div></div></div></div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="field"><label>Склад, який рахуємо</label>
+            <select id="auditWh" class="finp" style="height:36px;padding:0 8px" onchange="onAuditWhChange()"><option value="main">Основний склад</option><option value="garage">Склад гараж</option></select>
+          </div>
+          <div></div>
+        </div>
         <div id="auditGrid" style="margin-bottom:12px"></div>
         <div id="audDraftBar" class="aud-draft-bar"></div>
         <div class="aud-actions">
@@ -2143,6 +2169,34 @@ document.documentElement.classList.add('locked', 'decoy');
       </div>
     </div>
 
+    <!-- Page: Переміщення -->
+    <div class="sklad-subpage" id="sklPage-peremishchennia">
+      <div class="ops-box">
+        <div class="ops-title"><span>Переміщення між складами</span></div>
+        <div class="g2" style="margin-bottom:12px">
+          <div class="field"><label>Звідки → куди</label>
+            <select id="trDir" class="finp" style="height:36px;padding:0 8px" onchange="resetTransferForm()">
+              <option value="main">Основний склад → Склад гараж</option>
+              <option value="garage">Склад гараж → Основний склад</option>
+            </select>
+          </div>
+          <div class="field"><label>Дата</label><input type="date" id="trDate" class="finp"></div>
+        </div>
+        <div class="tr-head"><span>Позиція (залишок на складі-джерелі)</span><span>Кількість</span><span></span></div>
+        <div id="trLines"></div>
+        <button type="button" class="ord-add" onclick="addTransferLine()">+ Додати позицію</button>
+        <div class="field" style="margin:12px 0 10px"><label>Примітка</label>
+          <input type="text" id="trNote" class="finp" placeholder="Необов'язково">
+        </div>
+        <div id="trPreview" style="margin-bottom:10px"></div>
+        <button class="full-action-btn" onclick="flashSave(this, confirmTransfer, 'transfers', 'Переміщення збережено')">✓ Провести переміщення</button>
+      </div>
+      <div class="ops-box">
+        <div class="ops-title"><span>Журнал переміщень</span></div>
+        <div class="log-wrap" id="transferLog"><div class="log-empty">Переміщень ще не було</div></div>
+      </div>
+    </div>
+
     <!-- Page: Прихід -->
     <div class="sklad-subpage" id="sklPage-pryhid">
       <div class="ops-box">
@@ -2154,6 +2208,12 @@ document.documentElement.classList.add('locked', 'decoy');
           <div class="field"><label>Кількість</label>
             <input type="number" id="receiptQty" class="finp" min="0" step="0.001" placeholder="0.000">
           </div>
+        </div>
+        <div class="g2" style="margin-bottom:10px">
+          <div class="field"><label>Склад</label>
+            <select id="receiptWh" class="finp" style="height:36px;padding:0 8px"><option value="main">Основний склад</option><option value="garage">Склад гараж</option></select>
+          </div>
+          <div></div>
         </div>
         <div class="new-item-box" id="receiptNewBox" style="display:none">
           <div class="g3">
@@ -2211,6 +2271,12 @@ document.documentElement.classList.add('locked', 'decoy');
           <div class="field"><label>Дата</label>
             <input type="date" id="writeoffDate" class="finp">
           </div>
+        </div>
+        <div class="g2" style="margin-bottom:10px">
+          <div class="field"><label>Склад</label>
+            <select id="writeoffWh" class="finp" style="height:36px;padding:0 8px" onchange="populateWriteoffSelect()"><option value="main">Основний склад</option><option value="garage">Склад гараж</option></select>
+          </div>
+          <div></div>
         </div>
         <button class="full-action-btn" onclick="flashSave(this, confirmWriteoff, 'writeoffs', 'Списання збережено')">✓ Підтвердити списання</button>
       </div>
@@ -3480,8 +3546,8 @@ const DEFAULT_RECIPES = [];   // асортимент наповнюється �
 const DB_KEY = 'zmist_toolkit_v4';
 let DB = { prices: {}, recipes: [], techCards: {}, customTK: [], inventory: {}, finishedGoods: {}, productions: [], shipments: [], auditLog: [], writeoffs: [], receipts: [], invMin: {}, resorting: [], deletedRecipes: [], extraExpenses: [] };
 
-const DB_ARRAY_KEYS  = ['customItems','customTK','productions','shipments','auditLog','writeoffs','receipts','resorting','deletedRecipes','extraExpenses','opexLog','semiProductions','orders'];
-const DB_OBJECT_KEYS = ['inventory','finishedGoods','invMin','fgCost','finSettings'];
+const DB_ARRAY_KEYS  = ['customItems','customTK','productions','shipments','auditLog','writeoffs','receipts','resorting','deletedRecipes','extraExpenses','opexLog','semiProductions','orders','transfers'];
+const DB_OBJECT_KEYS = ['inventory','finishedGoods','invMin','fgCost','finSettings','whStock'];
 
 // Приводить будь-які дані (localStorage, імпорт, файл) до повної структури DB
 function normalizeDB(d) {
@@ -3539,6 +3605,11 @@ function sanitizeDB(o) {
   L('opexLog', ['id', 'category'], ['amount']);
   L('semiProductions', ['id'], ['outKg', 'costPerKg', 'totalCost']);
   L('auditLog', ['id'], []);
+  const numMap = m => { const r = {}; if (m && typeof m === 'object') Object.keys(m).forEach(k => { r[k] = NUM(m[k]); }); return r; };
+  o.auditLog.forEach(a => {
+    ['before', 'snapshot', 'fgBefore', 'fgSnapshot', 'counted', 'fgCounted'].forEach(f => { if (a[f] != null) a[f] = numMap(a[f]); });
+    ['gBefore', 'gAfter'].forEach(f => { if (a[f] != null) a[f] = { inv: numMap(a[f].inv), fg: numMap(a[f].fg) }; });
+  });
   L('resorting', ['id'], ['qty']);
   L('extraExpenses', [], ['id', 'amount']);
   L('customTK', [], ['id', 'outputKg']);
@@ -3554,6 +3625,18 @@ function sanitizeDB(o) {
     o[k] = dst;
   });
   ['inventory', 'invMin'].forEach(k => { const m = o[k] || {}; Object.keys(m).forEach(key => { m[key] = NUM(m[key]); }); });
+  // Склади: скільки із загальних залишків лежить у гаражі
+  const g = (o.whStock && typeof o.whStock.garage === 'object' && o.whStock.garage) || {};
+  const cleanMap = (m, fg) => { const r = {}; Object.keys(m && typeof m === 'object' ? m : {}).forEach(k => { const v = NUM(m[k]); if (v > 0) r[fg ? SAFE_ID(k) : k] = v; }); return r; };
+  o.whStock = { garage: { inv: cleanMap(g.inv), fg: cleanMap(g.fg, true) } };
+  const whv = v => v === 'garage' ? 'garage' : 'main';
+  ['receipts', 'writeoffs', 'shipments', 'orders', 'auditLog'].forEach(k => o[k].forEach(x => { if (x.wh != null) x.wh = whv(x.wh); }));
+  L('transfers', ['id'], []);
+  o.transfers.forEach(t => {
+    t.from = whv(t.from); t.to = t.from === 'garage' ? 'main' : 'garage';
+    t.note = String(t.note ?? '');
+    t.lines = objs(t.lines).map(l => ({ key: String(l.key ?? ''), name: String(l.name ?? ''), unit: l.unit === 'г' ? 'г' : 'кг', qty: NUM(l.qty) }));
+  });
 }
 
 // ── Набір ароматизаторів ST (листопад 2026): ціна 3800 грн/кг, залишки в грамах ──
@@ -3795,6 +3878,7 @@ function sortCollections() {
 }
 
 function saveDB() {
+  whClamp();
   sortCollections();
   DB.extraExpenses = extraExpenses;
   secPersist();
@@ -4258,6 +4342,8 @@ function renameFlavorEverywhere(oldName, newName) {
     DB.invMin[newKey] = DB.invMin[oldKey];
     delete DB.invMin[oldKey];
   }
+  const gm = whMap('inv');
+  if (gm[oldKey] !== undefined) { gm[newKey] = (gm[newKey] || 0) + gm[oldKey]; delete gm[oldKey]; }
   [...DB.recipes, ...(DB.deletedRecipes || [])].forEach(r =>
     (r.data?.flavors || []).forEach(f => { if (f.name === oldName) f.name = newName; }));
   calcFlavors.forEach(f => { if (f.name === oldName) f.name = newName; });
@@ -7097,9 +7183,10 @@ function toggleAudPdfMenu(e) {
 async function exportAuditBlankPDF(withLast) {
   const fmtD = d => new Date(d).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' });
   const dateStr = fmtD(new Date());
-  const last = withLast ? [...(DB.auditLog || [])].sort((a, b) => b.date.localeCompare(a.date))[0] : null;
-  if (withLast && !last) { showToast('Інвентаризацій ще не проводилось'); return; }
-  const snap = last ? (last.snapshot || {}) : {};
+  const wh = whVal('auditWh');
+  const last = withLast ? [...(DB.auditLog || [])].filter(a => (a.wh || 'main') === wh).sort((a, b) => b.date.localeCompare(a.date))[0] : null;
+  if (withLast && !last) { showToast(`Інвентаризацій складу «${whName(wh)}» ще не проводилось`); return; }
+  const snap = last ? (last.counted || last.snapshot || {}) : {};
   const fq = (q, unit) => unit === 'г' ? Math.round(q).toLocaleString('uk-UA') : (q || 0).toLocaleString('uk-UA', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
   const groups = getInvGroups().map(g => ({ group: g.group, items: g.items.map(it => ({ ...it, qty: snap[it.key] || 0 })) }));
   const flavors = (DB.prices.flavorings || []).map(f => ({ key: 'flav_' + f.name, name: f.name, unit: 'кг', qty: snap['flav_' + f.name] || 0 }))
@@ -7109,7 +7196,7 @@ async function exportAuditBlankPDF(withLast) {
     else groups.push({ group: 'Ароматизатори', items: flavors });
   }
   const fin = DB.recipes.filter(r => !r.deleted).sort((a, b) => a.name.localeCompare(b.name, 'uk'))
-    .map(r => ({ name: r.name, unit: 'кг', qty: (last && last.fgSnapshot ? last.fgSnapshot[r.id] : DB.finishedGoods[r.id]) || 0 }));
+    .map(r => ({ name: r.name, unit: 'кг', qty: (last && (last.fgCounted || last.fgSnapshot) ? (last.fgCounted || last.fgSnapshot)[r.id] : whQty('fg', r.id, wh)) || 0 }));
   if (fin.length) groups.push({ group: 'Готова продукція', items: fin, cur: !(last && last.fgSnapshot) });
   let n = 0;
   const secs = groups.filter(g => g.items.length).map(g => `<div class="bl-sec"><h2>${escHtml(g.group)}${withLast && g.cur ? ' <span class="cat-count">поточний залишок</span>' : ''}</h2>
@@ -7117,14 +7204,14 @@ async function exportAuditBlankPDF(withLast) {
     <tbody>${g.items.map(it => `<tr><td class="no">${++n}</td><td>${escHtml(it.name)}</td><td class="c muted">${escHtml(it.unit)}</td>${withLast ? `<td style="text-align:center">${fq(it.qty, it.unit)}</td>` : '<td class="fill"></td><td class="fill"></td>'}</tr>`).join('')}</tbody></table></div>`);
   const fmtDT = d => new Date(d).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const blocks = last ? [
-    `<header><h1>Інвентаризація</h1><div class="meta">${fmtD(last.date)}</div></header>`,
+    `<header><h1>Інвентаризація</h1><div class="meta">${whName(wh)} · ${fmtD(last.date)}</div></header>`,
     ...secs,
   ] : [
-    `<header><div class="brand">Hookah</div><h1>Бланк інвентаризації</h1><div class="meta">Сформовано ${dateStr} · ${n} позицій</div>
+    `<header><div class="brand">Hookah</div><h1>Бланк інвентаризації</h1><div class="meta">${whName(wh)} · сформовано ${dateStr} · ${n} позицій</div>
       <div class="bl-meta"><span style="flex:0 0 50%">Дата підрахунку:</span></div></header>`,
     ...secs,
   ];
-  await blocksToPdf({ blocks, filename: `Бланк інвентаризації${last ? ' (облік ' + fmtD(last.date) + ')' : ''} ${dateStr}.pdf` });
+  await blocksToPdf({ blocks, filename: `Бланк інвентаризації ${whName(wh)}${last ? ' (облік ' + fmtD(last.date) + ')' : ''} ${dateStr}.pdf` });
 }
 
 // ── Технологічний бланк: склад продуктів і напівфабрикатів без цін ──
@@ -7446,27 +7533,29 @@ function renderInvAromaManage() {
   groups.sort((a, b) => (a.pref === '') - (b.pref === ''));   // «Інші» – в кінці
   let html = '';
   groups.forEach(g => {
+    const items = invWh === 'all' ? g.items : g.items.filter(f => whQty('inv', 'flav_' + f.name, invWh) >= 5e-4);
+    if (!items.length) return;
     let sum = 0, kgSum = 0;
     html += `<div class="inv-group-hdr">${g.pref ? 'Ароматизатори ' + escHtml(g.pref) : 'Інші ароматизатори'}</div>`;
-    g.items.forEach(f => {
+    items.forEach(f => {
       const key = 'flav_' + f.name;
-      const qty = DB.inventory[key] || 0;
+      const qty = whQty('inv', key, invWh);
       const minV = (DB.invMin || {})[key] || 0;
       const fprice = f.price || 0;
       sum += qty * fprice; kgSum += qty;
       const low = qty < 0.001;
-      const warn = !low && minV > 0 && qty < minV;
+      const warn = invWh === 'all' && !low && minV > 0 && qty < minV;
       html += `<div class="inv-row inv-row5${low ? ' inv-low' : (warn ? ' inv-warn' : '')}">
-        <div class="inv-label" ondblclick="renameAromaPrompt(${f.id})" title="Двічі клацніть, щоб перейменувати">${escHtml(f.name)}</div>
+        <div class="inv-label" ondblclick="renameAromaPrompt(${f.id})" title="Двічі клацніть, щоб перейменувати">${escHtml(f.name)}${invQtyNote('inv', key, 'кг')}</div>
         <div class="inv-qty ${low ? 'low' : (warn ? 'warn' : 'ok')}">${kgFmt(qty)}</div>
         ${invPriceCell(fprice, 'receipt')}
         <input type="number" class="inv-min-inp" value="${minV || ''}" placeholder="мін" title="Мін. залишок (кг)" step="0.1" data-key="${escHtml(key)}" onchange="setInvMin(this.dataset.key,this.value)">
         <button class="x-del inv-x" onclick="deleteAroma(${f.id})" title="Видалити ароматизатор">×</button>
       </div>`;
     });
-    html += invSubtotal(g.items.length, kgSum, sum);
+    html += invSubtotal(items.length, kgSum, sum);
   });
-  el.innerHTML = html;
+  el.innerHTML = html || `<div class="log-empty">На складі «${whName(invWh)}» ароматизаторів немає</div>`;
 }
 async function renameAromaPrompt(id) {
   const f = DB.prices.flavorings.find(x => x.id === id);
@@ -7501,6 +7590,188 @@ const INV_GROUPS = [
 // Групи складу + власні техкарти як окрема група напівфабрикатів
 // Позиції, створені через «Прихід → Нова позиція»
 const CUSTOM_ITEM_GROUPS = { raw: 'Сировина', comp: 'Компоненти рецептів' };
+// ══════════ Склади: Основний склад + Склад гараж ══════════
+// DB.inventory / DB.finishedGoods – як і раніше, загальні залишки по всіх складах (на них тримаються
+// собівартість, звіти, виробництво). DB.whStock.garage зберігає, скільки з них лежить у гаражі;
+// решта – на основному складі. Виробництво відбувається на основному складі.
+function whName(id) { return id === 'garage' ? 'Склад гараж' : 'Основний склад'; }
+function whMap(kind) {
+  if (!DB.whStock || typeof DB.whStock !== 'object') DB.whStock = {};
+  const g = DB.whStock.garage || (DB.whStock.garage = { inv: {}, fg: {} });
+  return g[kind] || (g[kind] = {});
+}
+function whTotal(kind, key) { return Math.max(0, kind === 'fg' ? (DB.finishedGoods[key] || 0) : (DB.inventory[key] || 0)); }
+function whQty(kind, key, wh) {
+  const t = whTotal(kind, key);
+  if (!wh || wh === 'all') return t;
+  const g = Math.min(+whMap(kind)[key] || 0, t);
+  return wh === 'garage' ? g : Math.max(0, t - g);
+}
+function whAddGarage(kind, key, d) {
+  const m = whMap(kind), v = Math.round(((+m[key] || 0) + d) * 1e6) / 1e6;
+  if (v > 5e-7) m[key] = v; else delete m[key];
+}
+// У гаражі не може лежати більше, ніж є загалом (виробництво й пересорт беруть спершу з основного складу)
+function whClamp() {
+  ['inv', 'fg'].forEach(kind => {
+    const m = whMap(kind);
+    Object.keys(m).forEach(k => {
+      const v = Math.min(+m[k] || 0, whTotal(kind, k));
+      if (v > 5e-7) m[k] = Math.round(v * 1e6) / 1e6; else delete m[k];
+    });
+  });
+}
+function whKind(key) { return String(key).startsWith('fg_') ? ['fg', String(key).slice(3)] : ['inv', String(key)]; }
+function whTag(wh) { return wh === 'garage' ? ' <span class="wh-tag">Гараж</span>' : ''; }
+function whVal(id) { return gn(id)?.value === 'garage' ? 'garage' : 'main'; }
+function whHasGarage() { return Object.keys(whMap('inv')).length + Object.keys(whMap('fg')).length > 0; }
+
+// ── Перемикач складу на сторінці «Залишки»
+let invWh = 'all';
+function setInvWh(w) {
+  invWh = w;
+  document.querySelectorAll('#invWhSeg .filter-chip').forEach(b => b.classList.toggle('active', b.dataset.wh === w));
+  renderInventory();
+}
+// На вкладках «Основний» і «Гараж» – лише позиції, що є в наявності; на «Усі склади» – усе
+function invShown(items, kind) { return invWh === 'all' ? items : items.filter(i => whQty(kind, i.key, invWh) >= 5e-4); }
+function invQtyNote(kind, key, unit) {
+  if (invWh !== 'all') return '';
+  const g = whQty(kind, key, 'garage');
+  return g > 5e-4 ? `<span class="wh-sub">з них у гаражі ${unit === 'г' ? Math.round(g) + ' г' : kgFmt(g)}</span>` : '';
+}
+
+// ── Переміщення між складами
+function trDir() { return gn('trDir')?.value === 'garage' ? 'garage' : 'main'; }   // склад-джерело
+function trItems(from) {
+  const out = [];
+  const fg = [...DB.recipes].sort((a, b) => a.name.localeCompare(b.name, 'uk'))
+    .map(r => ({ key: 'fg_' + r.id, name: ordName(r.name), unit: 'кг', qty: whQty('fg', r.id, from) })).filter(i => i.qty > 5e-4);
+  const inv = getAllInvItems().map(i => ({ ...i, qty: whQty('inv', i.key, from) })).filter(i => i.qty > 5e-4);
+  return { fg, inv };
+}
+function trLineHTML() {
+  const { fg, inv } = trItems(trDir());
+  const o = i => `<option value="${escHtml(i.key)}" data-unit="${escHtml(i.unit)}">${escHtml(i.name)} (${fmtQty(i.qty, i.unit)} ${escHtml(i.unit)})</option>`;
+  const opts = (fg.length ? `<optgroup label="Готова продукція">${fg.map(o).join('')}</optgroup>` : '')
+    + (inv.length ? `<optgroup label="Сировина та матеріали">${inv.map(o).join('')}</optgroup>` : '');
+  return `<div class="tr-line">
+    <select class="finp tr-item" onchange="updateTransferPreview()"><option value="" hidden>${opts ? 'Оберіть позицію…' : 'На складі нічого немає'}</option>${opts}</select>
+    <div class="tr-qty-wrap"><input type="number" class="finp tr-qty" min="0" step="0.001" inputmode="decimal" placeholder="кількість" oninput="updateTransferPreview()"><button type="button" class="tr-all" onclick="trTakeAll(this)" title="Перемістити весь залишок">усе</button></div>
+    <button type="button" class="ol-del" onclick="removeTransferLine(this)" title="Прибрати позицію" aria-label="Прибрати">×</button>
+  </div>`;
+}
+function addTransferLine() {
+  const box = gn('trLines'); if (!box) return;
+  box.insertAdjacentHTML('beforeend', trLineHTML());
+  enhanceAllSelects(box);
+  updateTransferPreview();
+}
+function removeTransferLine(btn) {
+  const box = gn('trLines'), ln = btn.closest('.tr-line');
+  if (box.children.length <= 1) { const sel = ln.querySelector('.tr-item'); sel.value = ''; sel._ssRefresh?.(); ln.querySelector('.tr-qty').value = ''; }
+  else ln.remove();
+  updateTransferPreview();
+}
+function trTakeAll(btn) {
+  const ln = btn.closest('.tr-line'), key = ln.querySelector('.tr-item').value;
+  if (!key) { showToast('Спершу оберіть позицію'); return; }
+  const [kind, k] = whKind(key);
+  ln.querySelector('.tr-qty').value = +whQty(kind, k, trDir()).toFixed(3);
+  updateTransferPreview();
+}
+function resetTransferForm() {
+  const box = gn('trLines'); if (!box) return;
+  box.innerHTML = '';
+  if (gn('trNote')) gn('trNote').value = '';
+  if (gn('trDate')) gn('trDate').value = new Date().toISOString().slice(0, 10);
+  addTransferLine();
+}
+function readTransferLines() {
+  return [...document.querySelectorAll('#trLines .tr-line')].map(ln => {
+    const sel = ln.querySelector('.tr-item'), opt = sel.options[sel.selectedIndex];
+    return { el: ln, key: sel.value, unit: opt?.dataset.unit || 'кг', name: opt ? opt.text.replace(/\s*\([^()]*\)$/, '') : '', qty: parseFloat(ln.querySelector('.tr-qty').value) || 0 };
+  });
+}
+function updateTransferPreview() {
+  const from = trDir(), need = {};
+  const lines = readTransferLines();
+  lines.forEach(l => { if (l.key && l.qty) need[l.key] = (need[l.key] || 0) + l.qty; });
+  let n = 0, kg = 0;
+  lines.forEach(l => {
+    const [kind, k] = l.key ? whKind(l.key) : [];
+    l.el.classList.toggle('short', !!(l.key && need[l.key] > whQty(kind, k, from) + 5e-4));
+    if (l.key && l.qty) { n++; kg += l.unit === 'г' ? l.qty / 1000 : l.qty; }
+  });
+  const pv = gn('trPreview'); if (!pv) return;
+  pv.innerHTML = n ? `<div class="prod-prev"><div class="prod-prev-row"><span class="p-name">${whName(from)} → ${whName(from === 'garage' ? 'main' : 'garage')}</span><span></span><span class="p-delta">${n} поз. · ${kgFmt(kg)}</span></div></div>` : '';
+}
+function confirmTransfer() {
+  const from = trDir(), to = from === 'garage' ? 'main' : 'garage';
+  const lines = readTransferLines().filter(l => l.key || l.qty);
+  if (!lines.length) { showToast('Додайте хоча б одну позицію'); return; }
+  if (lines.some(l => !l.key)) { showToast('Оберіть позицію в кожному рядку'); return; }
+  if (lines.some(l => !(l.qty > 0))) { showToast('Вкажіть кількість у кожному рядку'); return; }
+  const need = {};
+  lines.forEach(l => need[l.key] = (need[l.key] || 0) + l.qty);
+  const bad = Object.entries(need).find(([key, q]) => { const [kind, k] = whKind(key); return q > whQty(kind, k, from) + 5e-4; });
+  if (bad) {
+    const [kind, k] = whKind(bad[0]), l = lines.find(x => x.key === bad[0]);
+    showToast(`${l.name}: на складі «${whName(from)}» лише ${fmtQty(whQty(kind, k, from), l.unit)} ${l.unit}`); return;
+  }
+  Object.entries(need).forEach(([key, q]) => {
+    const [kind, k] = whKind(key);
+    q = Math.min(q, whQty(kind, k, from));
+    whAddGarage(kind, k, to === 'garage' ? q : -q);
+  });
+  const dv = gn('trDate')?.value;
+  DB.transfers.push({
+    id: 'tr_' + Date.now(), date: dv ? new Date(dv + 'T12:00:00').toISOString() : new Date().toISOString(),
+    from, to, note: (gn('trNote')?.value || '').trim(),
+    lines: lines.map(l => ({ key: l.key, name: l.name, unit: l.unit, qty: l.qty }))
+  });
+  saveDB();
+  resetTransferForm(); renderTransferLog(); renderInventory();
+  showToast(`Переміщено на «${whName(to)}» ✓`);
+}
+function renderTransferLog() {
+  const el = gn('transferLog'); if (!el) return;
+  const list = [...(DB.transfers || [])].sort((a, b) => b.date.localeCompare(a.date));
+  if (!list.length) { el.innerHTML = '<div class="log-empty">Переміщень ще не було</div>'; return; }
+  const dd = iso => new Date(iso).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  el.innerHTML = list.slice(0, 60).map(t => {
+    const kg = t.lines.reduce((s, l) => s + (l.unit === 'г' ? l.qty / 1000 : l.qty), 0);
+    return `<div class="log-entry ord-entry">
+      <div class="log-date">${dd(t.date)}</div>
+      <div class="log-rname"><b class="ord-no">${whName(t.from)} → ${whName(t.to)}</b>${t.note ? ' <span class="muted">· ' + escHtml(t.note) + '</span>' : ''}
+        <div class="ord-sub">${t.lines.map(l => `<div><span>${escHtml(l.name)}</span><span>${fmtQty(l.qty, l.unit)} ${escHtml(l.unit)}</span></div>`).join('')}</div></div>
+      <div class="log-right"><span class="log-amt">${kgFmt(kg)}</span><button class="log-del" onclick="deleteTransfer('${t.id}')" title="Скасувати переміщення">×</button></div>
+    </div>`;
+  }).join('');
+}
+async function deleteTransfer(id) {
+  const t = (DB.transfers || []).find(x => x.id === id); if (!t) return;
+  if (!await uiConfirm(`Скасувати переміщення «${whName(t.from)} → ${whName(t.to)}» (${t.lines.length} поз.)?\nПозиції повернуться на «${whName(t.from)}», наскільки вони ще є на «${whName(t.to)}».`)) return;
+  t.lines.forEach(l => {
+    const [kind, k] = whKind(l.key);
+    const q = Math.min(l.qty, whQty(kind, k, t.to));
+    whAddGarage(kind, k, t.to === 'garage' ? -q : q);
+  });
+  DB.transfers = DB.transfers.filter(x => x.id !== id);
+  saveDB(); renderTransferLog(); renderInventory(); resetTransferForm();
+  showToast('Переміщення скасовано');
+}
+
+// ── Виробництво: якщо сировини на основному складі не вистачає, а частина лежить у гаражі
+async function whConfirmGarageUse(deductions) {
+  const rows = Object.entries(deductions).map(([key, q]) => {
+    const main = whQty('inv', key, 'main'), g = whQty('inv', key, 'garage');
+    return q > main + 5e-4 && g > 5e-4 ? { it: invItemInfo(key), q: Math.min(q - main, g) } : null;
+  }).filter(Boolean);
+  if (!rows.length) return true;
+  return uiConfirm(`На основному складі не вистачає сировини, частина лежить на «Склад гараж»:\n\n${rows.map(r => `• ${r.it.name}: ${fmtQty(r.q, r.it.unit)} ${r.it.unit}`).join('\n')}\n\nСписати цю кількість з гаража?`, { okText: 'Списати з гаража' });
+}
+
 function getInvGroups() {
   const groups = INV_GROUPS.map(g => ({ group: g.group, items: g.items.slice() }));
   (DB.customItems || []).forEach(ci => {
@@ -7541,21 +7812,23 @@ function renderInventory() {
   let grandTotal = 0;
 
   getInvGroups().forEach(g => {
+    const items = invShown(g.items, 'inv');
+    if (!items.length) return;
     html += `<div class="inv-group-hdr">${g.group}</div>`;
     let groupTotal = 0, groupKg = 0;
-    g.items.forEach(item => {
-      const qty = DB.inventory[item.key] || 0;
+    items.forEach(item => {
+      const qty = whQty('inv', item.key, invWh);
       groupKg += item.unit === 'г' ? qty / 1000 : qty;
       const low = qty < 0.001;
       const disp = fmtQty(qty, item.unit);
       const minV = (DB.invMin || {})[item.key] || 0;
-      const warn = !low && minV > 0 && qty < minV;
+      const warn = invWh === 'all' && !low && minV > 0 && qty < minV;
       const cpk = getItemCostPerKg(item.key, tk);
       const itemVal = item.unit === 'г' ? (qty / 1000) * cpk : qty * cpk;
       groupTotal += itemVal;
       const priceCell = invPriceCell(cpk, isPriceEditable(item.key) ? 'receipt' : 'tk');
       html += `<div class="inv-row inv-row5${low ? ' inv-low' : (warn ? ' inv-warn' : '')}">
-        <div class="inv-label">${escHtml(item.name)}</div>
+        <div class="inv-label">${escHtml(item.name)}${invQtyNote('inv', item.key, item.unit)}</div>
         <div class="inv-qty ${low ? 'low' : (warn ? 'warn' : 'ok')}">${disp} ${item.unit}</div>
         ${priceCell}
         <input type="number" class="inv-min-inp" value="${minV||''}" placeholder="мін" title="Мін. залишок (${item.unit})" step="${item.unit==='г'?100:0.1}" data-key="${escHtml(item.key)}" onchange="setInvMin(this.dataset.key,this.value)">
@@ -7563,12 +7836,13 @@ function renderInventory() {
       </div>`;
     });
     grandTotal += groupTotal;
-    html += invSubtotal(g.items.length, groupKg, groupTotal);
+    html += invSubtotal(items.length, groupKg, groupTotal);
   });
+  if (!html) html = `<div class="log-empty">На складі «${whName(invWh)}» сировини немає</div>`;
 
   // Flavors: include in grand total (rows rendered in aroma manage box below)
   (DB.prices.flavorings || []).forEach(f => {
-    grandTotal += (DB.inventory['flav_' + f.name] || 0) * (f.price || 0);
+    grandTotal += whQty('inv', 'flav_' + f.name, invWh) * (f.price || 0);
   });
 
   // Grand total
@@ -7625,20 +7899,22 @@ function renderFinishedGoods() {
   const recipes = DB.recipes;
   if (!recipes.length) { el.innerHTML = '<div class="log-empty">Немає рецептів</div>'; return; }
   let totKg = 0, totSum = 0;
-  el.innerHTML = [...recipes]
+  const shown = invWh === 'all' ? recipes : recipes.filter(r => whQty('fg', r.id, invWh) >= 5e-4);
+  if (!shown.length) { el.innerHTML = `<div class="log-empty">На складі «${whName(invWh)}» готової продукції немає</div>`; return; }
+  el.innerHTML = [...shown]
     .sort((a,b) => a.name.localeCompare(b.name,'uk'))
     .map(r => {
-      const kg = DB.finishedGoods[r.id] || 0;
+      const kg = whQty('fg', r.id, invWh);
       totKg += kg;
       if (kg > 0) { try { totSum += kg * (calcRecipeCostData(r.data).perKg || 0); } catch (_) {} }
       const name = r.name.replace(/^(TK|ТК)\s+/i,'');
       const low = kg < 0.001;
       return `<div class="inv-row${low ? ' inv-low' : ''}">
-        <div class="inv-label">${escHtml(name)}</div>
+        <div class="inv-label">${escHtml(name)}${invQtyNote('fg', r.id, 'кг')}</div>
         <div class="inv-qty ${low ? 'low' : 'ok'}">${kgFmt(kg)}</div>
         <div></div>
       </div>`;
-    }).join('') + invSubtotal(recipes.length, totKg, totSum);
+    }).join('') + invSubtotal(shown.length, totKg, totSum);
 }
 
 
@@ -7784,12 +8060,14 @@ function confirmReceipt() {
   }
   if (!DB.inventory[key]) DB.inventory[key] = 0;
   DB.inventory[key] += qty;
+  const wh = whVal('receiptWh');
+  if (wh === 'garage') whAddGarage('inv', key, qty);
   const price = parseFloat(gn('receiptPrice')?.value);
   const priceUpdated = updatePriceFromReceipt(key, price);
   DB.receipts.push({
     id: 'rc_' + Date.now(),
     date: new Date().toISOString(),
-    key, itemName, unit, qty,
+    key, itemName, unit, qty, wh,
     price: price > 0 ? price : null
   });
   saveDB();
@@ -7818,7 +8096,7 @@ function renderReceiptLog() {
   const fmtDate = iso => new Date(iso).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' });
   el.innerHTML = filtered.slice(0, 60).map(r => `<div class="log-entry">
     <div class="log-date">${fmtDate(r.date)}</div>
-    <div class="log-rname">${escHtml(r.itemName)}${r.price ? ' <span style="font-size:11px;color:var(--text2)">· ' + r.price.toLocaleString('uk-UA') + ' грн/кг</span>' : ''}</div>
+    <div class="log-rname">${escHtml(r.itemName)}${whTag(r.wh)}${r.price ? ' <span style="font-size:11px;color:var(--text2)">· ' + r.price.toLocaleString('uk-UA') + ' грн/кг</span>' : ''}</div>
     <div class="log-right"><span class="log-amt" style="color:var(--green)">+${escHtml(r.qty)} ${escHtml(r.unit)}</span><button class="log-del" onclick="deleteReceipt('${r.id}')" title="Скасувати прихід">×</button></div>
   </div>`).join('');
 }
@@ -7826,12 +8104,14 @@ function renderReceiptLog() {
 async function deleteReceipt(id) {
   const r = (DB.receipts || []).find(x => x.id === id);
   if (!r) return;
-  const cur = DB.inventory[r.key] || 0;
-  let msg = `Скасувати прихід «${r.itemName}» +${r.qty} ${r.unit}?\nКількість буде знята зі складу.`;
-  if (cur < r.qty) msg += `\n\nУвага: на складі лише ${cur} ${r.unit} – залишок стане 0.`;
+  const cur = whQty('inv', r.key, r.wh || 'main');
+  let msg = `Скасувати прихід «${r.itemName}» +${r.qty} ${r.unit}?\nКількість буде знята зі складу «${whName(r.wh)}».`;
+  if (cur < r.qty) msg += `\n\nУвага: там лише ${+cur.toFixed(3)} ${r.unit} – залишок стане 0.`;
   if (r.price) msg += '\nЦіна в прайсі не змінюється.';
   if (!await uiConfirm(msg)) return;
-  DB.inventory[r.key] = Math.max(0, cur - r.qty);
+  const take = Math.min(cur, r.qty);
+  DB.inventory[r.key] = Math.max(0, (DB.inventory[r.key] || 0) - take);
+  if (r.wh === 'garage') whAddGarage('inv', r.key, -take);
   DB.receipts = DB.receipts.filter(x => x.id !== id);
   saveDB(); renderReceiptLog(); renderInventory(); renderRecipeList();
   showToast('Прихід скасовано');
@@ -7849,12 +8129,13 @@ function populateAuditGrid() {
     .map(r => ({ key: 'fg_' + r.id, name: r.name, unit: 'кг', fg: true }));
   if (fin.length) groups.push({ group: 'Готова продукція', items: fin });
   let html = '';
+  const wh = whVal('auditWh');
   groups.forEach(g => {
     html += `<div class="inv-group-hdr">${g.group}</div>`;
     g.items.forEach(item => {
-      const qty = item.fg ? (DB.finishedGoods[item.key.slice(3)] || 0) : (DB.inventory[item.key] || 0);
+      const qty = item.fg ? whQty('fg', item.key.slice(3), wh) : whQty('inv', item.key, wh);
       const safeId = item.key.replace(/[^a-z0-9]/gi,'_');
-      const agKg = item.fg ? agingBatches(item.key.slice(3)).reduce((a, p) => a + (p.totalKg || 0), 0) : 0;
+      const agKg = item.fg && wh === 'main' ? agingBatches(item.key.slice(3)).reduce((a, p) => a + (p.totalKg || 0), 0) : 0;
       const sysQ = qty + agKg;
       const fq = item.unit==='г' ? (+sysQ.toFixed(0)).toLocaleString('uk-UA') : (+sysQ.toFixed(3)).toLocaleString('uk-UA', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
       html += `<div class="inv-row aud-row" data-label="${escHtml(item.name.toLowerCase())}">
@@ -7868,10 +8149,24 @@ function populateAuditGrid() {
   const grid = gn('auditGrid');
   if (grid) {
     grid.innerHTML = html;
-    const dv = DB.auditDraft?.vals || {};
+    const dv = (DB.auditDraft && (DB.auditDraft.wh || 'main') === wh) ? DB.auditDraft.vals || {} : {};
     grid.querySelectorAll('.aud-inp').forEach(i => { if (dv[i.dataset.key] != null) i.value = dv[i.dataset.key]; });
   }
   renderAuditDraftBar();
+}
+
+let _auditWhPrev = 'main';
+async function onAuditWhChange() {
+  const wh = whVal('auditWh');
+  const d = DB.auditDraft;
+  if (d && (d.wh || 'main') !== wh && Object.keys(d.vals || {}).length) {
+    if (!await uiConfirm(`Є незавершена чернетка інвентаризації складу «${whName(d.wh)}».\nПерейти до «${whName(wh)}» і очистити її?`, { okText: 'Очистити й перейти' })) {
+      gn('auditWh').value = _auditWhPrev; return;
+    }
+    DB.auditDraft = null; saveDB();
+  }
+  _auditWhPrev = wh;
+  populateAuditGrid();
 }
 
 function filterAuditGrid(query) {
@@ -7950,6 +8245,7 @@ function switchSkladPage(page) {
     renderResortLog();
   }
   if (page === 'pryhid') { populateReceiptSelect(); renderReceiptLog(); }
+  if (page === 'peremishchennia') { resetTransferForm(); renderTransferLog(); }
   if (page === 'spysannia') {
     populateWriteoffSelect();
     renderWriteoffLog();
@@ -7959,12 +8255,14 @@ function switchSkladPage(page) {
 }
 
 function populateWriteoffSelect() {
+  const wh = whVal('writeoffWh');
   const items = getAllInvItems();
   const sel = gn('writeoffItem');
   if (!sel) return;
   const fg = [...DB.recipes].sort((a, b) => a.name.localeCompare(b.name, 'uk'));
-  sel.innerHTML = `<option value="" hidden>Оберіть позицію…</option><optgroup label="Склад">${items.map(it => `<option value="${escHtml(it.key)}" data-unit="${escHtml(it.unit)}">${escHtml(it.name)} (${escHtml(it.unit)})</option>`).join('')}</optgroup>`
-    + (fg.length ? `<optgroup label="Готова продукція">${fg.map(r => `<option value="fg_${r.id}" data-unit="кг">${escHtml(r.name)} (кг)</option>`).join('')}</optgroup>` : '');
+  const q = (kind, k, u) => fmtQty(whQty(kind, k, wh), u) + ' ' + u;
+  sel.innerHTML = `<option value="" hidden>Оберіть позицію…</option><optgroup label="Склад">${items.map(it => `<option value="${escHtml(it.key)}" data-unit="${escHtml(it.unit)}">${escHtml(it.name)} (${escHtml(q('inv', it.key, it.unit))})</option>`).join('')}</optgroup>`
+    + (fg.length ? `<optgroup label="Готова продукція">${fg.map(r => `<option value="fg_${r.id}" data-unit="кг">${escHtml(r.name)} (${q('fg', r.id, 'кг')})</option>`).join('')}</optgroup>` : '');
   sel.selectedIndex = 0;
   if (gn('writeoffQty')) gn('writeoffQty').value = '';
   if (gn('writeoffReason')) gn('writeoffReason').value = '';
@@ -7984,13 +8282,22 @@ function confirmWriteoff() {
   const woDate = dateVal ? new Date(dateVal + 'T12:00:00').toISOString() : new Date().toISOString();
   const isFg = key.startsWith('fg_'), rid = isFg ? key.slice(3) : null;
   const rec = isFg ? DB.recipes.find(r => r.id === rid) : null;
+  const wh = whVal('writeoffWh');
+  const [kind, k] = whKind(key);
+  const avail = whQty(kind, k, wh), other = whQty(kind, k, wh === 'garage' ? 'main' : 'garage');
+  // зі складу можна списати лише те, що на ньому лежить (інакше списалося б з іншого складу)
+  if (qty > avail + 5e-4 && (wh === 'garage' || other > 5e-4)) {
+    const u = opt?.dataset.unit || 'кг';
+    showToast(`На складі «${whName(wh)}» лише ${fmtQty(avail, u)} ${u}`); return;
+  }
   const before = isFg ? (DB.finishedGoods[rid] || 0) : (DB.inventory[key] || 0);
   const after = Math.max(0, before - qty);
   if (isFg) DB.finishedGoods[rid] = after; else DB.inventory[key] = after;
+  if (wh === 'garage') whAddGarage(kind, k, -(before - after));
   DB.writeoffs.push({
     id: 'w_' + Date.now(),
     date: woDate,
-    key, itemName,
+    key, itemName, wh,
     qty, reason,
     before, after,
     costPerKg: isFg ? (rec ? shipCostPerKg(rec) : 0) : getItemCostPerKg(key)
@@ -8003,6 +8310,7 @@ function confirmWriteoff() {
   renderInventory();
   renderRecipeList();
   renderWriteoffLog();
+  populateWriteoffSelect();
   if (gn('writeoffQty')) gn('writeoffQty').value = '';
   if (gn('writeoffReason')) gn('writeoffReason').value = '';
   if (gn('writeoffDate')) gn('writeoffDate').value = new Date().toISOString().slice(0, 10);
@@ -8025,7 +8333,7 @@ function renderWriteoffLog() {
   const fmtDate = iso => new Date(iso).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' });
   el.innerHTML = filtered.slice(0, 50).map(w => `<div class="log-entry">
     <div class="log-date">${fmtDate(w.date)}</div>
-    <div class="log-rname">${escHtml(w.itemName)} <span style="font-size:11px;color:var(--text2)">– ${escHtml(w.reason)}</span></div>
+    <div class="log-rname">${escHtml(w.itemName)}${whTag(w.wh)} <span style="font-size:11px;color:var(--text2)">– ${escHtml(w.reason)}</span></div>
     <div class="log-right"><span class="log-amt" style="color:var(--red)">−${escHtml(w.qty)}</span><button class="log-del" onclick="deleteWriteoff('${w.id}')" title="Скасувати списання">×</button></div>
   </div>`).join('');
 }
@@ -8042,6 +8350,7 @@ async function deleteWriteoff(id) {
   // готова продукція повертається в «Готову продукцію», а не в залишки сировини
   if (isFg) { if (fgExists) DB.finishedGoods[rid] = (DB.finishedGoods[rid] || 0) + back; }
   else DB.inventory[w.key] = (DB.inventory[w.key] || 0) + back;
+  if (w.wh === 'garage' && (!isFg || fgExists)) { const [kind, k] = whKind(w.key); whAddGarage(kind, k, back); }   // повертається на той склад, з якого списали
   DB.writeoffs = DB.writeoffs.filter(x => x.id !== id);
   saveDB(); renderWriteoffLog(); renderInventory(); renderRecipeList();
   showToast('Списання скасовано');
@@ -8051,25 +8360,39 @@ async function deleteWriteoff(id) {
 function audInput(key) { return [...document.querySelectorAll('#auditGrid .aud-inp')].find(i => i.dataset.key === key) || null; }
 // ── Чорнова інвентаризація: введені дані зберігаються, результат видно до проведення ──
 function buildAuditFromInputs() {
+  const wh = whVal('auditWh'), other = wh === 'garage' ? 'main' : 'garage';
   const before = JSON.parse(JSON.stringify(DB.inventory));
   const fgBefore = JSON.parse(JSON.stringify(DB.finishedGoods || {}));
   const snapshot = JSON.parse(JSON.stringify(DB.inventory));
   const fgSnapshot = JSON.parse(JSON.stringify(DB.finishedGoods || {}));
+  // counted – фактичні залишки саме цього складу (для бланка «з останньою інвентаризацією»)
+  const counted = {}, fgCounted = {}, gBefore = { inv: {}, fg: {} }, gAfter = { inv: {}, fg: {} };
   DB.recipes.forEach(r => {
     const el = audInput('fg_' + r.id);
-    if (el && el.value.trim() !== '') fgSnapshot[r.id] = Math.max(0, (parseFloat(el.value) || 0) - (parseFloat(el.dataset.aging) || 0));
+    const aging = parseFloat(el?.dataset.aging) || 0;
+    if (el && el.value.trim() !== '') {
+      const fact = Math.max(0, parseFloat(el.value) || 0), released = Math.max(0, fact - aging);
+      fgSnapshot[r.id] = released + whQty('fg', r.id, other);
+      fgCounted[r.id] = fact;
+      if (wh === 'garage') { gBefore.fg[r.id] = whQty('fg', r.id, 'garage'); gAfter.fg[r.id] = released; }
+    } else fgCounted[r.id] = whQty('fg', r.id, wh) + aging;
   });
   getAllInvItems().forEach(item => {
     const el = audInput(item.key);
-    if (el && el.value.trim() !== '') snapshot[item.key] = Math.max(0, parseFloat(el.value) || 0);
+    if (el && el.value.trim() !== '') {
+      const fact = Math.max(0, parseFloat(el.value) || 0);
+      snapshot[item.key] = fact + whQty('inv', item.key, other);
+      counted[item.key] = fact;
+      if (wh === 'garage') { gBefore.inv[item.key] = whQty('inv', item.key, 'garage'); gAfter.inv[item.key] = fact; }
+    } else counted[item.key] = whQty('inv', item.key, wh);
   });
-  return { before, snapshot, fgBefore, fgSnapshot };
+  return { before, snapshot, fgBefore, fgSnapshot, wh, counted, fgCounted, gBefore, gAfter };
 }
 let _audDraftT = null;
 function saveAuditDraftFromInputs() {
   const vals = {};
   document.querySelectorAll('#auditGrid .aud-inp').forEach(i => { if (i.value.trim() !== '') vals[i.dataset.key] = i.value.trim(); });
-  DB.auditDraft = Object.keys(vals).length ? { vals, updated: new Date().toISOString(), started: DB.auditDraft?.started || new Date().toISOString() } : null;
+  DB.auditDraft = Object.keys(vals).length ? { vals, wh: whVal('auditWh'), updated: new Date().toISOString(), started: DB.auditDraft?.started || new Date().toISOString() } : null;
   clearTimeout(_audDraftT); _audDraftT = setTimeout(() => saveDB(), 400);
   renderAuditDraftBar();
 }
@@ -8100,7 +8423,7 @@ function openAuditDraft() {
   wrap.className = 'ui-dlg-wrap';
   wrap.innerHTML = `<div class="ui-dlg aging-dlg aud-dlg aud-draft-dlg" role="dialog" aria-modal="true">
     <div class="aging-head">
-      <div><div class="aging-title">Чорновий результат</div>
+      <div><div class="aging-title">Чорновий результат · ${whName(whVal('auditWh'))}</div>
       <div class="aging-sub">Заповнено ${filled} з ${inps.length} · розбіжностей: <b>${res.rows.length}</b></div></div>
       <button type="button" class="aging-x" data-close aria-label="Закрити">×</button>
     </div>
@@ -8150,6 +8473,7 @@ async function confirmAudit() {
   const A = buildAuditFromInputs();
   DB.inventory = A.snapshot;
   DB.finishedGoods = A.fgSnapshot;
+  if (A.wh === 'garage') ['inv', 'fg'].forEach(kind => Object.entries(A.gAfter[kind]).forEach(([k, v]) => { whMap(kind)[k] = v; }));
   DB.auditLog.push({ id: 'a_' + Date.now(), date: new Date().toISOString(), ...JSON.parse(JSON.stringify(A)) });
   DB.auditDraft = null;
   document.querySelector('.aud-draft-dlg')?.closest('.ui-dlg-wrap')?.remove();
@@ -8197,8 +8521,9 @@ function renderDeductionRows(deductions) {
     const current = DB.inventory[key] || 0;
     const after = current - qty;
     if (after < -1e-6) shortages.push({ key, name: it.name, unit: it.unit, need: qty, have: current });
+    const fromG = after >= -1e-6 ? Math.max(0, qty - whQty('inv', key, 'main')) : 0;
     rows += `<div class="prod-prev-row${after < -1e-6 ? ' warn' : ''}">
-      <span class="p-name">${escHtml(it.name)}</span>
+      <span class="p-name">${escHtml(it.name)}${fromG > 5e-4 ? `<span class="wh-sub">${fmtQty(fromG, it.unit)} ${it.unit} – зі складу гараж</span>` : ''}</span>
       <span class="p-delta">−${fmtQty(qty, it.unit)} ${it.unit}</span>
       <span class="p-after ${after < -1e-6 ? 'bad' : 'ok'}">${fmtQty(after, it.unit)} ${it.unit}</span>
     </div>`;
@@ -8312,6 +8637,7 @@ async function confirmProduction() {
   const res = resolveDeductions(calcBatchDeduction(recipe, scale));
   const deductions = res.deductions;
   if (!(await confirmShortages(renderDeductionRows(deductions).shortages))) return;
+  if (!(await whConfirmGarageUse(deductions))) return;
   const actual = applyDeductions(deductions);
   const _dateVal = gn('prodDate')?.value;
   const todayStr = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -8528,6 +8854,7 @@ async function confirmSemiProduction() {
   const res = resolveDeductions(calcSemiDeduction(key, kg).deductions, key);
   const deductions = res.deductions;
   if (!(await confirmShortages(renderDeductionRows(deductions).shortages))) return;
+  if (!(await whConfirmGarageUse(deductions))) return;
   const actual = applyDeductions(deductions);
   DB.inventory[key] = (DB.inventory[key] || 0) + kg;
   const cpk = getItemCostPerKg(key);
@@ -8588,7 +8915,8 @@ function shipCostPerKg(recipe) {
 function ordRecipes() { return [...DB.recipes].sort((a, b) => a.name.localeCompare(b.name, 'uk')); }
 function ordName(n) { return String(n || '').replace(/^(TK|ТК)\s+/i, ''); }
 function ordLineHTML() {
-  const opts = ordRecipes().map(r => `<option value="${r.id}">${escHtml(ordName(r.name))} (${kgFmt(DB.finishedGoods[r.id] || 0)})</option>`).join('');
+  const wh = whVal('shipWh');
+  const opts = ordRecipes().map(r => `<option value="${r.id}">${escHtml(ordName(r.name))} (${kgFmt(whQty('fg', r.id, wh))})</option>`).join('');
   return `<div class="ord-line">
     <select class="finp ol-item" onchange="onOrderLineItem(this)"><option value="" hidden>Оберіть продукт…</option>${opts}</select>
     <input type="number" class="finp ol-kg" min="0.001" step="0.001" inputmode="decimal" placeholder="кг" oninput="updateOrderPreview()">
@@ -8654,6 +8982,7 @@ function editOrder(oid) {
   const box = gn('shipLines'); box.innerHTML = ''; box.dataset.edit = oid; box.dataset.no = o.no || '';
   gn('shipClient').value = o.client || ''; gn('shipPhone').value = o.phone || ''; gn('shipDelivery').value = o.delivery || ''; gn('shipNote').value = o.note || '';
   gn('shipDate').value = new Date(o.date).toISOString().slice(0, 10);
+  if (gn('shipWh')) gn('shipWh').value = o.wh || lines[0].wh || 'main';
   lines.forEach(x => { const ln = addOrderLine(x.recipeId); ln.querySelector('.ol-kg').value = x.amountKg; ln.querySelector('.ol-price').value = x.pricePerKg || ''; });
   setOrderEditUI(o);
   updateOrderPreview();
@@ -8664,7 +8993,8 @@ function populateShipSelect() { const box = gn('shipLines'); if (box && !box.chi
 function refreshOrderLineOptions() {
   document.querySelectorAll('#shipLines .ol-item').forEach(sel => {
     const v = sel.value;
-    sel.innerHTML = '<option value="" hidden>Оберіть продукт…</option>' + ordRecipes().map(r => `<option value="${r.id}">${escHtml(ordName(r.name))} (${kgFmt(DB.finishedGoods[r.id] || 0)})</option>`).join('');
+    const wh = whVal('shipWh');
+    sel.innerHTML = '<option value="" hidden>Оберіть продукт…</option>' + ordRecipes().map(r => `<option value="${r.id}">${escHtml(ordName(r.name))} (${kgFmt(whQty('fg', r.id, wh))})</option>`).join('');
     sel.value = v; sel._ssRefresh && sel._ssRefresh();
   });
 }
@@ -8676,6 +9006,15 @@ function readOrderLines() {
     price: parseFloat(ln.querySelector('.ol-price').value) || 0
   }));
 }
+function ordAvail(rid) {
+  const wh = whVal('shipWh'), editId = gn('shipLines')?.dataset.edit;
+  let a = whQty('fg', rid, wh);
+  if (editId) {
+    const old = (DB.orders || []).find(o => o.id === editId);
+    if ((old?.wh || 'main') === wh) DB.shipments.filter(x => x.orderId === editId && x.recipeId === rid).forEach(x => { a += x.amountKg; });
+  }
+  return a;
+}
 function updateOrderPreview() {
   const lines = readOrderLines(), need = {};
   lines.forEach(l => { if (l.rid && l.kg) need[l.rid] = (need[l.rid] || 0) + l.kg; });
@@ -8683,14 +9022,14 @@ function updateOrderPreview() {
   lines.forEach(l => {
     const r = DB.recipes.find(x => x.id === l.rid);
     const sumEl = l.el.querySelector('.ol-sum');
-    l.el.classList.toggle('short', !!(r && need[l.rid] > (DB.finishedGoods[l.rid] || 0) + 0.001));
+    l.el.classList.toggle('short', !!(r && need[l.rid] > ordAvail(l.rid) + 0.001));
     sumEl.textContent = l.kg && l.price ? Math.round(l.kg * l.price).toLocaleString('uk-UA') + ' ₴' : '–';
     if (r && l.kg) { n++; kg += l.kg; sum += l.kg * l.price; cogs += shipCostPerKg(r) * l.kg; }
   });
   const pv = gn('shipPreview'); if (!pv) return;
   if (!n) { pv.innerHTML = ''; return; }
-  const short = Object.entries(need).filter(([rid, q]) => q > (DB.finishedGoods[rid] || 0) + 0.001)
-    .map(([rid, q]) => `${escHtml(ordName(DB.recipes.find(r => r.id === rid)?.name))}: потрібно ${kgFmt(q)}, на складі ${kgFmt(DB.finishedGoods[rid] || 0)}`);
+  const short = Object.entries(need).filter(([rid, q]) => q > ordAvail(rid) + 0.001)
+    .map(([rid, q]) => `${escHtml(ordName(DB.recipes.find(r => r.id === rid)?.name))}: потрібно ${kgFmt(q)}, на складі «${whName(whVal('shipWh'))}» ${kgFmt(ordAvail(rid))}`);
   const m = x => Math.round(x).toLocaleString('uk-UA') + ' ₴';
   pv.innerHTML = `<div class="prod-prev">
     ${short.map(t => `<div class="prod-prev-row warn ord-warn"><span class="p-after bad">Недостатньо на складі – ${t}</span></div>`).join('')}
@@ -8711,8 +9050,9 @@ async function confirmOrder() {
   const wasEdit = !!editId;
   const back = {}, oldCpk = {};
   if (editId) DB.shipments.filter(x => x.orderId === editId).forEach(x => { back[x.recipeId] = (back[x.recipeId] || 0) + x.amountKg; if (x.costPerKg != null) oldCpk[x.recipeId] = x.costPerKg; });
-  const bad = Object.entries(need).find(([rid, q]) => q > (DB.finishedGoods[rid] || 0) + (back[rid] || 0) + 0.001);
-  if (bad) { showToast('Недостатньо на складі: ' + ordName(DB.recipes.find(r => r.id === bad[0])?.name)); return; }
+  const wh = whVal('shipWh');
+  const bad = Object.entries(need).find(([rid, q]) => q > ordAvail(rid) + 0.001);
+  if (bad) { showToast(`Недостатньо на складі «${whName(wh)}»: ` + ordName(DB.recipes.find(r => r.id === bad[0])?.name)); return; }
   if (lines.some(l => !l.price) && !await uiConfirm('У деяких позиціях не вказано ціну – вони підуть з нульовою виручкою. Продовжити?')) return;
   const client = (gn('shipClient')?.value || '').trim();
   const dv = gn('shipDate')?.value;
@@ -8720,19 +9060,21 @@ async function confirmOrder() {
   DB.orders = DB.orders || [];
   const old = editId ? DB.orders.find(o => o.id === editId) : null;
   if (editId) {
-    DB.shipments.filter(x => x.orderId === editId).forEach(x => { if (DB.recipes.some(r => r.id === x.recipeId)) DB.finishedGoods[x.recipeId] = (DB.finishedGoods[x.recipeId] || 0) + x.amountKg; });
+    DB.shipments.filter(x => x.orderId === editId).forEach(x => { if (DB.recipes.some(r => r.id === x.recipeId)) { DB.finishedGoods[x.recipeId] = (DB.finishedGoods[x.recipeId] || 0) + x.amountKg; if ((old?.wh || x.wh) === 'garage') whAddGarage('fg', x.recipeId, x.amountKg); } });
     DB.shipments = DB.shipments.filter(x => x.orderId !== editId);
     DB.orders = DB.orders.filter(o => o.id !== editId);
   }
   const no = old?.no || (editId ? (+gn('shipLines').dataset.no || 0) : 0) || DB.orders.reduce((m, o) => Math.max(m, o.no || 0), 0) + 1;
   const ts = Date.now();
-  const order = { id: editId || 'o_' + ts, no, date, client, phone: (gn('shipPhone')?.value || '').trim(), delivery: (gn('shipDelivery')?.value || '').trim(), note: (gn('shipNote')?.value || '').trim() };
+  const order = { id: editId || 'o_' + ts, no, date, wh, client, phone: (gn('shipPhone')?.value || '').trim(), delivery: (gn('shipDelivery')?.value || '').trim(), note: (gn('shipNote')?.value || '').trim() };
   DB.orders.push(order);
   lines.forEach((l, i) => {
     const r = DB.recipes.find(x => x.id === l.rid);
     const cpk = oldCpk[r.id] != null ? oldCpk[r.id] : shipCostPerKg(r);   // при редагуванні собівартість відвантаження не переписується
+    const take = Math.min(l.kg, DB.finishedGoods[r.id] || 0);
     DB.finishedGoods[r.id] = Math.max(0, (DB.finishedGoods[r.id] || 0) - l.kg);
-    DB.shipments.push({ id: 's_' + ts + '_' + i, date, recipeId: r.id, recipeName: r.name, amountKg: l.kg, pricePerKg: l.price, totalSum: l.kg * l.price, client, costPerKg: cpk, totalCost: cpk * l.kg, orderId: order.id, orderNo: no });
+    if (wh === 'garage') whAddGarage('fg', r.id, -take);
+    DB.shipments.push({ id: 's_' + ts + '_' + i, date, wh, recipeId: r.id, recipeName: r.name, amountKg: l.kg, pricePerKg: l.price, totalSum: l.kg * l.price, client, costPerKg: cpk, totalCost: cpk * l.kg, orderId: order.id, orderNo: no });
     syncToSheets('Відвантаження',
       ['Дата','Клієнт','Позиція','Кількість (кг)','Ціна/кг','Сума (грн)','Собівартість (грн)'],
       [new Date(date).toLocaleDateString('uk-UA',{day:'2-digit',month:'2-digit',year:'numeric'}), client, r.name, l.kg.toFixed(3), l.price||'', l.price?(l.kg*l.price).toFixed(2):'', (cpk*l.kg).toFixed(2)]);
@@ -8772,7 +9114,7 @@ function renderShipLog() {
     const date = new Date(g.date).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit' });
     const kg = g.lines.reduce((t, s) => t + s.amountKg, 0), sum = g.lines.reduce((t, s) => t + (s.totalSum || 0), 0);
     const isOrd = !!g.order || !!g.no;
-    const title = (g.client ? `<b class="ord-no">${escHtml(g.client)}</b>` : (isOrd ? '<span class="muted">Без клієнта</span>' : escHtml(ordName(g.lines[0].recipeName))));
+    const title = (g.client ? `<b class="ord-no">${escHtml(g.client)}</b>` : (isOrd ? '<span class="muted">Без клієнта</span>' : escHtml(ordName(g.lines[0].recipeName)))) + whTag(g.order?.wh || g.lines[0].wh);
     const sub = isOrd ? `<div class="ord-sub">${g.lines.map(s => `<div><span>${escHtml(ordName(s.recipeName))}</span><span>${kgFmt(s.amountKg)}${s.pricePerKg ? ' · ' + m(s.totalSum) : ''}</span></div>`).join('')}</div>` : '';
     const pdf = isOrd
       ? `<div class="pdf-wrap ord-pdf"><button type="button" class="ord-gear" onclick="toggleOrdPdf(event,this)" title="Дії" aria-label="Дії">${ORD_I.gear}</button><div class="pdf-menu ctx-menu ord-pdf-menu">
@@ -8808,7 +9150,7 @@ async function deleteOrder(oid) {
   if (!lines.length) return;
   const kg = lines.reduce((t, s) => t + s.amountKg, 0);
   if (!await uiConfirm(`Видалити замовлення${o?.client ? ' (' + o.client + ')' : ''}?\n${lines.length} поз. · ${kgFmt(kg)} повернуться на склад.`)) return;
-  lines.forEach(s => { if (DB.recipes.some(r => r.id === s.recipeId)) DB.finishedGoods[s.recipeId] = (DB.finishedGoods[s.recipeId] || 0) + s.amountKg; });
+  lines.forEach(s => { if (DB.recipes.some(r => r.id === s.recipeId)) { DB.finishedGoods[s.recipeId] = (DB.finishedGoods[s.recipeId] || 0) + s.amountKg; if ((o?.wh || s.wh) === 'garage') whAddGarage('fg', s.recipeId, s.amountKg); } });
   DB.shipments = DB.shipments.filter(s => s.orderId !== oid);
   DB.orders = (DB.orders || []).filter(x => x.id !== oid);
   saveDB(); refreshOrderLineOptions(); renderShipLog(); renderRecipeList(); updateOrderPreview();
@@ -8826,12 +9168,29 @@ async function exportOrderPDF(oid, withPrices) {
   const C = 'style="text-align:center"', L = 'style="text-align:left"';
   const title = withPrices ? 'Видаткова накладна' : 'Пакувальний лист';
   const info = [['Отримувач', o.client], ['Телефон', o.phone], ['Доставка', o.delivery]].filter(x => x[1]);
+  const lineRow = (s, i) => `<tr><td ${C}>${i + 1}</td><td ${L}>${escHtml(ordName(s.recipeName))}</td><td ${C}>${kgFmt(s.amountKg)}</td>${withPrices ? `<td ${C}>${s.pricePerKg ? m(s.pricePerKg) : '–'}</td><td ${C}>${s.pricePerKg ? m(s.totalSum) : '–'}</td>` : ''}</tr>`;
+  let bodyRows;
+  if (withPrices) bodyRows = lines.map(lineRow).join('');
+  else {
+    // Пакувальний лист: продукти двома блоками – Light та Strong, з вагою кожного блоку
+    const strength = s => { const r = DB.recipes.find(x => x.id === s.recipeId); return !r ? 'other' : r.data?.tobBaseType === 'light' ? 'light' : 'strong'; };
+    const GROUPS = [['light', 'Light', 'Light'], ['strong', 'Strong', 'Strong'], ['other', 'Інше (рецепт видалено)', 'інше']];
+    let n = 0;
+    bodyRows = GROUPS.map(([id, label, short]) => {
+      const gl = lines.filter(s => strength(s) === id).sort((a, b) => ordName(a.recipeName).localeCompare(ordName(b.recipeName), 'uk'));
+      if (!gl.length) return '';
+      const gkg = gl.reduce((t, s) => t + s.amountKg, 0);
+      return `<tr class="grp-row"><td colspan="3">${label}</td></tr>`
+        + gl.map(s => lineRow(s, n++)).join('')
+        + `<tr class="tot"><td></td><td ${L}>Разом ${short} · ${gl.length} поз.</td><td ${C}><b>${kgFmt(gkg)}</b></td></tr>`;
+    }).join('');
+  }
   const blocks = [
     `<header><h1>${title} № ${ordNo(o.no)}</h1><div class="meta">від ${dd(o.date)}</div></header>`,
     info.length ? `<div class="bl-sec"><table><tbody>${info.map(([k, v]) => `<tr><td ${L} style="text-align:left;width:140px;color:#6E6E73">${k}</td><td ${L}><b>${escHtml(v)}</b></td></tr>`).join('')}</tbody></table></div>` : '',
     `<div class="bl-sec"><table><thead><tr><th ${C} style="width:36px;text-align:center">№</th><th ${L}>Найменування</th><th ${C}>Кількість</th>${withPrices ? `<th ${C}>Ціна за кг</th><th ${C}>Сума</th>` : ''}</tr></thead><tbody>
-      ${lines.map((s, i) => `<tr><td ${C}>${i + 1}</td><td ${L}>${escHtml(ordName(s.recipeName))}</td><td ${C}>${kgFmt(s.amountKg)}</td>${withPrices ? `<td ${C}>${s.pricePerKg ? m(s.pricePerKg) : '–'}</td><td ${C}>${s.pricePerKg ? m(s.totalSum) : '–'}</td>` : ''}</tr>`).join('')}
-      <tr class="tot"><td></td><td ${L}><b>Разом</b> · ${lines.length} поз.</td><td ${C}><b>${kgFmt(kg)}</b></td>${withPrices ? `<td></td><td ${C}><b>${m(sum)}</b></td>` : ''}</tr>
+      ${bodyRows}
+      <tr class="tot"><td></td><td ${L}><b>Разом${withPrices ? '' : ' за замовленням'}</b> · ${lines.length} поз.</td><td ${C}><b>${kgFmt(kg)}</b></td>${withPrices ? `<td></td><td ${C}><b>${m(sum)}</b></td>` : ''}</tr>
     </tbody></table></div>`,
     o.note ? `<div class="bl-sec"><p><span style="color:#6E6E73">Примітка:</span> ${escHtml(o.note)}</p></div>` : '',
   ].filter(Boolean);
@@ -8846,7 +9205,7 @@ async function deleteShipment(id) {
   let msg = `Скасувати відвантаження «${name}» ${kgFmt(s.amountKg)}?\nПродукція повернеться на склад.`;
   if (!exists) msg += '\n\nРецепт видалено – продукцію не буде куди повернути, запис просто видалиться.';
   if (!await uiConfirm(msg)) return;
-  if (exists) DB.finishedGoods[s.recipeId] = (DB.finishedGoods[s.recipeId] || 0) + s.amountKg;
+  if (exists) { DB.finishedGoods[s.recipeId] = (DB.finishedGoods[s.recipeId] || 0) + s.amountKg; if (s.wh === 'garage') whAddGarage('fg', s.recipeId, s.amountKg); }
   DB.shipments = DB.shipments.filter(x => x.id !== id);
   saveDB(); refreshOrderLineOptions(); renderShipLog(); renderRecipeList(); updateOrderPreview();
   showToast('Відвантаження скасовано');
@@ -9061,6 +9420,9 @@ async function undoAudit(id) {
       DB.finishedGoods[rid] = Math.max(0, Math.round(((DB.finishedGoods[rid] || 0) - d) * 1e6) / 1e6);
     });
   }
+  if (a.wh === 'garage' && a.gBefore && a.gAfter) ['inv', 'fg'].forEach(kind => Object.keys(a.gAfter[kind] || {}).forEach(k => {
+    whAddGarage(kind, k, -((a.gAfter[kind][k] || 0) - (a.gBefore[kind]?.[k] || 0)));
+  }));
   DB.auditLog = DB.auditLog.filter(x => x.id !== id);
   saveDB();
   document.querySelectorAll('.aud-dlg').forEach(d => d.closest('.ui-dlg-wrap')?.remove());
@@ -9091,7 +9453,7 @@ function renderAuditLog() {
       : '<span class="muted">немає даних для порівняння</span>';
     return `<div class="log-entry aud-entry" onclick="openAuditResult('${a.id}')" role="button" tabindex="0">
       <div class="log-date">${date}<br><span style="font-size:10px">${time}</span></div>
-      <div class="log-rname">Інвентаризація</div>
+      <div class="log-rname">Інвентаризація${a.wh ? ' <span class="muted">· ' + whName(a.wh) + '</span>' : ''}</div>
       <div class="log-amt aud-amt">${amt}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></div>
     </div>`;
   }).join('');
