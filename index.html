@@ -1774,6 +1774,24 @@ html body #tab-calc #tkHead.editing .calc-meta-row .calc-aging input#calcAging{w
   html body #hdrRecipeActions .rec-search,html body #hdrRecipeActions .rec-search .mini-search{height:44px!important;min-height:44px!important;max-height:44px!important;}
   html body #hdrRecipeActions .rec-search .mini-search svg{flex:0 0 44px!important;}
 }
+
+/* ═══ Верхнє меню: на мобільному – ярлики-іконки з тонким підписом ═══ */
+.tab-btn .tab-ic{display:none;}
+.tab-btn .tab-ic.keep{display:inline-flex;}
+.tab-btn .lbl-short,.tab-btn .tab-lbl-m{display:none;}
+@media (max-width:640px){
+  html body .app-header .tab-nav{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));width:100%!important;max-width:none!important;flex:1 1 auto!important;gap:0!important;padding:4px!important;overflow:visible!important;}
+  html body .tab-nav .tab-btn[data-tab]:not([data-tab="calc"]){display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:7px 0 6px!important;font-size:10px!important;font-weight:400!important;line-height:1.15;letter-spacing:0;color:#6E6E73!important;}
+  html body .tab-nav .tab-btn.active{color:#000!important;font-weight:500!important;}
+  html body .tab-nav .tab-btn .tab-ic{display:flex;width:23px;height:23px;align-items:center;justify-content:center;}
+  html body .tab-nav .tab-btn .tab-ic svg{width:23px!important;height:23px!important;stroke-width:1.6;}
+  html body .tab-nav .tab-btn.active .tab-ic svg{stroke-width:1.9;}
+  html body .tab-nav .tab-btn .tab-lbl{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  html body .tab-nav .tab-btn .lbl-full{display:none;}
+  html body .tab-nav .tab-btn .lbl-short{display:inline;}
+  html body .tab-nav .tab-btn .sync-dot{top:5px;right:calc(50% - 17px);}
+}
+@media (max-width:374px){html body .app-header{padding-left:8px!important;padding-right:8px!important;}html body .tab-nav .tab-btn[data-tab]:not([data-tab="calc"]){font-size:9px!important;letter-spacing:-.2px;}html body .tab-nav .tab-btn .tab-ic svg{width:21px!important;height:21px!important;}}
 </style>
 <script>
 // ── Вхід за паролем ──
@@ -1813,12 +1831,12 @@ document.documentElement.classList.add('locked', 'decoy');
 <div class="app-header" style="display:flex;align-items:center;gap:12px;">
   <nav class="tab-nav" style="flex:1">
     <button class="tab-btn" data-tab="calc" onclick="switchTab('calc')" style="display:none">Калькулятор</button>
-    <button class="tab-btn active" data-tab="recipes" onclick="switchTab('recipes')">Асортимент</button>
-    <button class="tab-btn" data-tab="sklad" onclick="switchTab('sklad')">Склад</button>
-    <button class="tab-btn" data-tab="reports" onclick="switchTab('reports')">Звіти</button>
-    <button class="tab-btn" data-tab="tk" onclick="switchTab('tk')">Техкарти</button>
-    <button class="tab-btn" data-tab="fin" onclick="switchTab('fin')">Фінансова модель</button>
-    <button class="tab-btn tab-icon" data-tab="settings" onclick="switchTab('settings')" title="Налаштування" aria-label="Налаштування"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span id="syncDot" class="sync-dot off"></span></button>
+    <button class="tab-btn active" data-tab="recipes" onclick="switchTab('recipes')"><span class="tab-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg></span><span class="tab-lbl">Асортимент</span></button>
+    <button class="tab-btn" data-tab="sklad" onclick="switchTab('sklad')"><span class="tab-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 7.8 12 3.2 3.5 7.8v8.4l8.5 4.6 8.5-4.6z"/><path d="M3.5 7.8 12 12.4l8.5-4.6M12 12.4v8.4"/></svg></span><span class="tab-lbl">Склад</span></button>
+    <button class="tab-btn" data-tab="reports" onclick="switchTab('reports')"><span class="tab-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7.5 16.5v-5M12 16.5V6.5M16.5 16.5v-8"/></svg></span><span class="tab-lbl">Звіти</span></button>
+    <button class="tab-btn" data-tab="tk" onclick="switchTab('tk')"><span class="tab-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7.5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V7.5z"/><path d="M14 3v4.5h4.5M9 12.5h6M9 16.5h6"/></svg></span><span class="tab-lbl">Техкарти</span></button>
+    <button class="tab-btn" data-tab="fin" onclick="switchTab('fin')"><span class="tab-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 17 9.5 11l4 4 7-7"/><path d="M15 8h5.5v5.5"/></svg></span><span class="tab-lbl"><span class="lbl-full">Фінансова модель</span><span class="lbl-short">Фінанси</span></span></button>
+    <button class="tab-btn tab-icon" data-tab="settings" onclick="switchTab('settings')" title="Налаштування" aria-label="Налаштування"><span class="tab-ic keep"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span><span class="tab-lbl tab-lbl-m">Параметри</span><span id="syncDot" class="sync-dot off"></span></button>
   </nav>
 
 </div>
