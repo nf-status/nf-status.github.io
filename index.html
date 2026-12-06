@@ -1792,6 +1792,33 @@ html body #tab-calc #tkHead.editing .calc-meta-row .calc-aging input#calcAging{w
   html body .tab-nav .tab-btn .sync-dot{top:5px;right:calc(50% - 17px);}
 }
 @media (max-width:374px){html body .app-header{padding-left:8px!important;padding-right:8px!important;}html body .tab-nav .tab-btn[data-tab]:not([data-tab="calc"]){font-size:9px!important;letter-spacing:-.2px;}html body .tab-nav .tab-btn .tab-ic svg{width:21px!important;height:21px!important;}}
+
+/* ═══ Комп'ютер: верхнє меню – компактні ярлики (варіант A) ═══ */
+@media (min-width:641px){
+  html body .app-header .tab-nav{display:inline-grid!important;grid-auto-flow:column;grid-auto-columns:128px;flex:0 0 auto!important;width:auto!important;max-width:100%!important;gap:0!important;padding:5px!important;}
+  html body .tab-nav .tab-btn[data-tab]:not([data-tab="calc"]){display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;padding:9px 6px 8px!important;font-size:12px!important;font-weight:400!important;line-height:1.15;letter-spacing:0;color:#6E6E73!important;}
+  html body .tab-nav .tab-btn.active{color:#000!important;font-weight:500!important;}
+  html body .tab-nav .tab-btn .tab-ic{display:flex;width:26px;height:26px;align-items:center;justify-content:center;}
+  html body .tab-nav .tab-btn .tab-ic svg{width:26px!important;height:26px!important;stroke-width:1.6;}
+  html body .tab-nav .tab-btn.active .tab-ic svg{stroke-width:1.9;}
+  html body .tab-nav .tab-btn .tab-lbl{display:block;white-space:nowrap;}
+  html body .tab-nav .tab-btn .tab-lbl-m{display:block;}
+  html body .tab-nav .tab-btn .sync-dot{top:6px;right:calc(50% - 19px);}
+  html body .tab-nav .tab-btn[data-tab]:not([data-tab="calc"]){padding-left:4px!important;padding-right:4px!important;}
+  html body .tab-nav .tab-btn .tab-lbl{overflow:visible;text-overflow:clip;}
+}
+/* ═══ Плавне перемикання (як в iOS): «пігулка» перетікає до вибраної вкладки ═══ */
+.has-ind{position:relative!important;isolation:isolate;}
+.seg-ind{position:absolute;left:0;top:0;width:0;height:0;border-radius:999px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12),0 0 1px rgba(0,0,0,.05);z-index:0;pointer-events:none;opacity:0;
+  transition:transform .55s cubic-bezier(.3,1.3,.45,1),width .55s cubic-bezier(.3,1.3,.45,1),height .35s cubic-bezier(.32,.72,0,1),opacity .2s ease;will-change:transform,width;}
+.seg-ind.press{transition-duration:.25s;}
+html body .has-ind.has-ind > .active{background:transparent!important;box-shadow:none!important;}
+html body .has-ind.has-ind > button{position:relative;z-index:1;transition:transform .35s cubic-bezier(.3,1.4,.45,1),color .3s ease,opacity .2s!important;}
+html body .has-ind.has-ind > button:hover{background:transparent!important;}
+html body .has-ind.has-ind > button:active{transform:scale(.93);transition-duration:.12s!important;}
+@keyframes pageIn{from{opacity:0;top:10px}to{opacity:1;top:0}}
+.page-in{position:relative;animation:pageIn .42s cubic-bezier(.32,.72,0,1) both;}
+@media (prefers-reduced-motion:reduce){.seg-ind,.has-ind > button{transition:none!important}.page-in{animation:none}}
 </style>
 <script>
 // ── Вхід за паролем ──
@@ -7354,6 +7381,7 @@ function switchTab(name) {
   document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   gn('tab-' + name).classList.add('active');
+  pageIn(gn('tab-' + name));
   document.querySelector(`.tab-btn[data-tab="${name}"]`)?.classList.add('active');
   const fab = gn('fabAdd');
   if (fab) {
@@ -8234,13 +8262,19 @@ document.addEventListener('click', e => {
   document.querySelectorAll('.sx.open').forEach(sx => { if (!sx.contains(e.target) && !sx.querySelector('.sx-inp').value) sx.classList.remove('open'); });
 });
 
+// Сторінка м'яко проявляється при перемиканні
+function pageIn(el) {
+  if (!el) return;
+  el.classList.remove('page-in'); void el.offsetWidth; el.classList.add('page-in');
+  clearTimeout(el._pinT); el._pinT = setTimeout(() => el.classList.remove('page-in'), 500);
+}
 function switchSkladPage(page) {
   setTimeout(placeRepToolbar, 0);
   navPushSoon();
   document.querySelectorAll('.sklad-subpage').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.sklad-sub-btn').forEach(b => b.classList.remove('active'));
   const pageEl = gn('sklPage-' + page);
-  if (pageEl) pageEl.classList.add('active');
+  if (pageEl) { pageEl.classList.add('active'); pageIn(pageEl); }
   document.querySelector(`.sklad-sub-btn[data-page="${page}"]`)?.classList.add('active');
   closePopovers();
   const today = new Date().toISOString().slice(0,10);
@@ -9885,6 +9919,35 @@ document.addEventListener('touchmove', e => {
   mq.addEventListener ? mq.addEventListener('change', place) : mq.addListener(place);
   document.addEventListener('DOMContentLoaded', place);
 })();
+</script>
+
+<script>
+// ═══ Плавне перемикання вкладок: біла «пігулка» перетікає до активної кнопки ═══
+const SEG_NAVS = '.tab-nav, .sklad-subnav, .chip-seg, #invWhSeg';
+function segPlace(nav) {
+  if (!nav.offsetParent) return;                      // прихований – оновимо, коли з'явиться
+  let ind = nav.querySelector(':scope > .seg-ind');
+  if (!ind) { ind = document.createElement('span'); ind.className = 'seg-ind'; nav.prepend(ind); nav.classList.add('has-ind'); }
+  const a = nav.querySelector(':scope > .active');
+  if (!a || !a.offsetWidth) { ind.style.opacity = '0'; return; }
+  const k = `${a.offsetLeft},${a.offsetTop},${a.offsetWidth},${a.offsetHeight}`;
+  if (ind._k === k) return;
+  const first = !ind._k || ind.style.opacity === '0';
+  if (first) ind.style.transition = 'none';
+  ind.style.width = a.offsetWidth + 'px'; ind.style.height = a.offsetHeight + 'px';
+  ind.style.transform = `translate(${a.offsetLeft}px,${a.offsetTop}px)`;
+  ind.style.opacity = '1';
+  if (first) { void ind.offsetWidth; ind.style.transition = ''; }
+  ind._k = k;
+}
+let _segRaf = 0;
+function segUpdateAll() { cancelAnimationFrame(_segRaf); _segRaf = requestAnimationFrame(() => document.querySelectorAll(SEG_NAVS).forEach(segPlace)); }
+new MutationObserver(muts => {
+  if (muts.some(m => m.type === 'childList' || (m.target.classList && !m.target.classList.contains('seg-ind')))) segUpdateAll();
+}).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+window.addEventListener('resize', segUpdateAll);
+document.fonts?.ready?.then(segUpdateAll);
+segUpdateAll();
 </script>
 </body>
 </html>
