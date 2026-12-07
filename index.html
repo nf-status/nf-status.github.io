@@ -6847,7 +6847,7 @@ function toggleStockGroup(i) {
 }
 
 const REPORTS = [
-  { id: 'pnl',     title: 'Звіт про прибутки і збитки',   fn: reportPnL },
+  { id: 'pnl',     title: 'P&L – звіт про прибутки і збитки', fn: reportPnL },
   { id: 'abc',     title: 'ABC-аналіз асортименту',       fn: reportABC },
   { id: 'clients', title: 'Аналіз клієнтів',              fn: reportClients },
   { id: 'cash',    title: 'Рух коштів',                   fn: reportCash },
@@ -6948,8 +6948,8 @@ function renderReportCards() {
   const S = reportSummaries(), p = S.p, pp = S.pp;
   const signed = n => (n < 0 ? '−' : '') + fmtMoney(Math.abs(n));
   const cards = [
-    { id: 'pnl', lbl: 'Прибутки і збитки', val: signed(p.net), cls: p.net < 0 ? 'down' : '',
-      sub: p.revenue > 0 ? `виручка ${fmtMoney(p.revenue)} · маржа ${fmtPct(p.gross / p.revenue)}` : 'продажів немає',
+    { id: 'pnl', lbl: 'P&L', val: signed(p.net), cls: p.net < 0 ? 'down' : '',
+      sub: p.revenue > 0 ? `виручка ${fmtMoney(p.revenue)} · валова маржа ${fmtPct(p.gross / p.revenue)}` : 'продажів немає',
       extra: repDelta(p.net, pp?.net) },
     { id: 'abc', lbl: 'ABC-аналіз', val: S.recRows.length ? `${S.aRows.length} з ${S.recRows.length}` : '–',
       sub: S.recRows.length ? `позицій класу A · ${fmtPct(S.recTot > 0 ? S.aRows.reduce((s, x) => s + x.revenue, 0) / S.recTot : 0)} виручки` : 'продажів немає' },
