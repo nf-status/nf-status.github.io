@@ -662,6 +662,14 @@ input[type=number]::-webkit-inner-spin-button{opacity:.35;}
 .abc-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 16px;}
 .abc-card{border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;font-size:13px;}
 .abc-card .muted{color:var(--text2);font-size:12px;}
+button.abc-card{font:inherit;color:inherit;background:var(--surface,#fff);cursor:pointer;text-align:inherit;
+  transition:transform .35s cubic-bezier(.3,1.4,.45,1),border-color .25s,box-shadow .25s,opacity .25s;}
+button.abc-card:hover{border-color:rgba(0,0,0,.25);}
+button.abc-card:active{transform:scale(.96);transition-duration:.12s;}
+button.abc-card.active{border-color:#1D1D1F;box-shadow:0 0 0 1px #1D1D1F inset,0 4px 14px rgba(0,0,0,.08);}
+button.abc-card.dim{opacity:.5;}
+.abc-fnote{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:-4px 0 12px;font-size:12.5px;color:var(--text2);}
+.abc-reset{margin-left:auto;border:0;background:rgba(118,118,128,.12);color:var(--text1,#1D1D1F);font:inherit;font-size:12px;border-radius:999px;padding:5px 12px;cursor:pointer;}
 .metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
 .metric-grid div{background:var(--surface);padding:12px 14px;display:flex;flex-direction:column;gap:3px;}
 .metric-grid span{font-size:12px;color:var(--text2);}
@@ -6340,6 +6348,9 @@ function reportPnL() {
     <div class="rep-note">Собівартість реалізації – за собівартістю на момент виробництва. Списання оцінено за ціною на момент списання. Податки на прибуток не враховано (крім внесених як операційні витрати).</div>`;
 }
 
+// Фільтр за класом ABC (натискання на картку A/B/C; повторне – показати всі)
+let abcFilter = null;
+function setAbcFilter(c) { abcFilter = abcFilter === c ? null : c; renderReports(); }
 function reportABC() {
   const r = repRange();
   const map = {};
@@ -6357,13 +6368,15 @@ function reportABC() {
   const sum = ['A','B','C'].map(c => {
     const g = rows.filter(x => x.revenueCls === c);
     const rev = g.reduce((s, x) => s + x.revenue, 0);
-    return `<div class="abc-card">${clsBadge(c)}<div><b>${g.length}</b> ${plural(g.length, 'позиція', 'позиції', 'позицій')}</div><div class="muted">${fmtPct(totRev > 0 ? rev / totRev : 0)} виручки · ${fmtMoney(rev)}</div></div>`;
+    return `<button type="button" class="abc-card${abcFilter === c ? ' active' : ''}${abcFilter && abcFilter !== c ? ' dim' : ''}" onclick="setAbcFilter('${c}')" aria-pressed="${abcFilter === c}" title="${abcFilter === c ? 'Показати всі' : 'Показати лише клас ' + c}">${clsBadge(c)}<div><b>${g.length}</b> ${plural(g.length, 'позиція', 'позиції', 'позицій')}</div><div class="muted">${fmtPct(totRev > 0 ? rev / totRev : 0)} виручки · ${fmtMoney(rev)}</div></button>`;
   }).join('');
+  const shown = abcFilter ? rows.filter(x => x.revenueCls === abcFilter) : rows;
   return `
     <div class="abc-sum">${sum}</div>
+    ${abcFilter ? `<div class="abc-fnote">Показано клас ${clsBadge(abcFilter)} за виручкою · ${shown.length} ${plural(shown.length, 'позиція', 'позиції', 'позицій')} <button type="button" class="abc-reset" onclick="setAbcFilter(null)">Показати всі</button></div>` : ''}
     <table class="fin-table fx-abc">
       <thead><tr><th>Позиція</th><th>Продано</th><th>Виручка</th><th>Частка</th><th>Накопич.</th><th>Валовий прибуток</th><th>Маржа</th><th>ABC виручка</th><th>ABC прибуток</th></tr></thead>
-      <tbody>${rows.map(x => `<tr>
+      <tbody>${shown.length ? '' : `<tr><td colspan="9" class="muted" style="text-align:center;padding:18px">У класі ${abcFilter} позицій немає</td></tr>`}${shown.map(x => `<tr>
         <td>${escHtml(x.name)}</td><td>${fmtKgRep(x.kg)}</td><td>${fmtMoney(x.revenue)}</td>
         <td><div class="share"><span class="bar"><i style="width:${x.revenueShare*100}%"></i></span>${fmtPct(x.revenueShare)}</div></td>
         <td class="muted">${fmtPct(x.revenueCum)}</td>
