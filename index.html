@@ -1671,6 +1671,12 @@ html body .chip-seg > .filter-chip.active,html body .sklad-subnav .sklad-sub-btn
 .ord-det > div{min-height:0;overflow:hidden;}
 .ord-entry.open .ord-det{grid-template-rows:1fr;opacity:1;}
 .ord-det .ord-sub{margin-top:8px;}
+.ls-sep{margin:0 1px;}
+.ls-kg{white-space:nowrap;}
+.ls-kg + .ls-kg::before{content:'·';margin-right:4px;}
+.ord-ls{max-width:420px;margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(118,118,128,.08);display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--text2);}
+.ord-ls div{display:flex;justify-content:space-between;gap:10px;}
+.ord-ls .tot{margin-top:2px;padding-top:4px;border-top:1px solid rgba(0,0,0,.07);color:var(--text1,#1D1D1F);font-weight:500;}
 .ord-info{max-width:420px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border, rgba(0,0,0,.06));display:flex;flex-direction:column;gap:3px;font-size:12px;}
 .ord-info div{display:flex;gap:10px;max-width:420px;}
 .ord-info span:first-child{color:var(--text3);min-width:70px;}
@@ -1698,7 +1704,8 @@ html body .chip-seg > .filter-chip.active,html body .sklad-subnav .sklad-sub-btn
   .log-entry.ord-entry{grid-template-columns:46px minmax(0,1fr)!important;row-gap:6px;}
   .ord-entry .log-right{grid-column:2;justify-content:space-between!important;}
   .ord-entry .ord-sub div{max-width:none;}
-  .ord-entry .ord-info{max-width:none;}
+  .ord-entry .ord-info,.ord-entry .ord-ls{max-width:none;}
+  .ord-meta{flex-wrap:wrap;}
 }
 /* ABC-аналіз і клієнти – значення по центру під назвами колонок */
 .fx-abc th:not(:first-child),.fx-abc td:not(:first-child),.fx-cli th:not(:first-child),.fx-cli td:not(:first-child){text-align:center!important;}
@@ -9195,9 +9202,16 @@ function renderShipLog() {
     const title = (g.client ? `<b class="ord-no">${escHtml(g.client)}</b>` : (isOrd ? '<span class="muted">Без клієнта</span>' : escHtml(ordName(g.lines[0].recipeName)))) + whTag(g.order?.wh || g.lines[0].wh);
     // Коротко: клієнт, № і кількість позицій. Деталі – по натисканню на відправлення
     const o = g.order || {};
-    const meta = isOrd ? `<div class="ord-meta">${g.no ? '№ ' + ordNo(g.no) + ' · ' : ''}${g.lines.length} поз.<svg class="ord-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>` : '';
+    // Підсумок за міцністю: скільки відвантажено Light і Strong
+    const lsKg = { light: 0, strong: 0, other: 0 };
+    g.lines.forEach(s => { lsKg[shipStrength(s)] += s.amountKg; });
+    const lsParts = [['light', 'Light'], ['strong', 'Strong'], ['other', 'Інше']].filter(([k]) => lsKg[k] > 5e-4);
+    const lsShort = lsParts.map(([k, l]) => `<span class="ls-kg ls-${k}">${l} ${kgFmt(lsKg[k])}</span>`).join('');
+    const meta = isOrd ? `<div class="ord-meta">${g.no ? '№ ' + ordNo(g.no) + ' · ' : ''}${g.lines.length} поз.${lsShort ? '<span class="ls-sep">·</span>' + lsShort : ''}<svg class="ord-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>` : '';
     const info = [['Склад', whName(o.wh || g.lines[0].wh)], ['Телефон', o.phone], ['Доставка', o.delivery], ['Примітка', o.note]].filter(([, v]) => v);
+    const lsFull = lsParts.length ? `<div class="ord-ls">${lsParts.map(([k, l]) => `<div><span>${l}</span><span>${kgFmt(lsKg[k])}</span></div>`).join('')}<div class="tot"><span>Разом</span><span>${kgFmt(kg)}</span></div></div>` : '';
     const sub = isOrd ? `<div class="ord-det"><div>
+        ${lsFull}
         <div class="ord-sub">${g.lines.map(s => `<div><span>${escHtml(ordName(s.recipeName))}</span><span>${kgFmt(s.amountKg)}${s.pricePerKg ? ' × ' + m(s.pricePerKg) + ' = ' + m(s.totalSum) : ''}</span></div>`).join('')}</div>
         ${info.length ? `<div class="ord-info">${info.map(([k, v]) => `<div><span>${k}</span><span>${escHtml(v)}</span></div>`).join('')}</div>` : ''}
       </div></div>` : '';
@@ -9219,6 +9233,11 @@ function renderShipLog() {
   }).join('');
 }
 const shipOpen = new Set();
+// Міцність відвантаженого продукту за рецептом (як у пакувальному листі)
+function shipStrength(s) {
+  const r = DB.recipes.find(x => x.id === s.recipeId);
+  return !r ? 'other' : r.data?.tobBaseType === 'light' ? 'light' : 'strong';
+}
 function toggleShipDet(e, el, id) {
   if (e.target.closest('.ord-pdf, button, a, input')) return;
   el.classList.toggle('open');
