@@ -1903,7 +1903,7 @@ html body .has-ind.has-ind > button:active{transform:scale(.93);transition-durat
 .ri-rel:active{transform:scale(.94);transition-duration:.1s;}
 /* Пошук: маленький хрестик, що стирає введений текст */
 .clr-x{display:none;flex:0 0 auto;align-items:center;justify-content:center;width:18px;height:18px;margin:0 2px 0 4px;padding:0;border:0;border-radius:50%;background:rgba(118,118,128,.28);color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;}
-.clr-x svg{display:block;}
+.clr-x svg{display:block;width:8px!important;height:8px!important;flex:none!important;}
 .clr-x:hover{background:rgba(118,118,128,.45);}
 input:not(:placeholder-shown) ~ .clr-x{display:inline-flex;}
 .sx .clr-x{order:-1;margin:0 10px 0 6px;}
@@ -6388,17 +6388,17 @@ function computeStock() {
     const items = g.items.map(it => {
       const qty = DB.inventory[it.key] || 0;
       const cpk = getItemCostPerKg(it.key);
-      return { key: it.key, name: it.name, unit: it.unit, qty, cpk, value: toKg(it.key, qty) * cpk, min: (DB.invMin || {})[it.key] || 0 };
+      return { key: it.key, name: it.name, unit: it.unit, qty, cpk, value: Math.max(0, toKg(it.key, qty)) * cpk, min: (DB.invMin || {})[it.key] || 0 };
     });
     groups.push({ group: g.group, items });
   });
   groups.push({ group: 'Ароматизатори', items: (DB.prices.flavorings || []).map(f => {
     const key = 'flav_' + f.name, qty = DB.inventory[key] || 0;
-    return { key, name: f.name, unit: 'кг', qty, cpk: f.price || 0, value: qty * (f.price || 0), min: (DB.invMin || {})[key] || 0 };
+    return { key, name: f.name, unit: 'кг', qty, cpk: f.price || 0, value: Math.max(0, qty) * (f.price || 0), min: (DB.invMin || {})[key] || 0 };
   })});
   groups.push({ group: 'Готова продукція', items: DB.recipes.map(r => {
     const qty = DB.finishedGoods[r.id] || 0, cpk = shipCostPerKg(r);
-    return { key: 'fg_' + r.id, name: cleanName(r.name), unit: 'кг', qty, cpk, value: qty * cpk, min: 0 };
+    return { key: 'fg_' + r.id, name: cleanName(r.name), unit: 'кг', qty, cpk, value: Math.max(0, qty) * cpk, min: 0 };
   })});
   groups.forEach(g => { g.value = g.items.reduce((s, i) => s + i.value, 0); });
   return { groups, total: groups.reduce((s, g) => s + g.value, 0) };
@@ -6622,7 +6622,7 @@ function reportCash() {
     <div class="rep-note">Натисніть на місяць, щоб побачити всі операції. Спрощений рух коштів: відвантаження вважається оплаченим у день відвантаження, прихід із ціною – оплаченим у день приходу. Приходи без ціни не враховуються.</div>`;
 }
 
-function stockKg(items) { return items.reduce((t, i) => t + (i.unit === 'г' ? (i.qty || 0) / 1000 : i.unit === 'кг' ? (i.qty || 0) : 0), 0); }
+function stockKg(items) { return items.reduce((t, i) => { const q = Math.max(0, i.qty || 0); return t + (i.unit === 'г' ? q / 1000 : i.unit === 'кг' ? q : 0); }, 0); }
 // Запаси разом із продукцією на витримці (як у звіті «Оцінка складу»)
 function agingTot() { const l = agingBatches().filter(fAging); return { kg: l.reduce((t, p) => t + p.totalKg, 0), value: l.reduce((t, p) => t + p.totalKg * (p.costPerKg || 0), 0) }; }
 function reportStock() {
@@ -8059,8 +8059,8 @@ function invItemInfo(key) {
 // Кількість у кг (для позицій, що обліковуються в грамах)
 function toKg(key, qty) { return invItemInfo(key).unit === 'г' ? qty / 1000 : qty; }
 // Єдиний формат ваги: 0,500 кг (три знаки, десяткова кома)
-function kgFmt(n) { const v = Math.round((n || 0) * 1000) / 1000; return (v < 0 ? '−' : '') + Math.abs(v).toFixed(3).replace('.', ',') + ' кг'; }
-function fmtQty(qty, unit) { const d = unit === 'г' ? 0 : 3, v = Math.round((qty || 0) * 10 ** d) / 10 ** d; return (v < 0 ? '−' : '') + Math.abs(v).toFixed(d).replace('.', ','); }
+function kgFmt(n) { const v = Math.round((n || 0) * 1000) / 1000; return (v < 0 ? '-' : '') + Math.abs(v).toFixed(3).replace('.', ',') + ' кг'; }
+function fmtQty(qty, unit) { const d = unit === 'г' ? 0 : 3, v = Math.round((qty || 0) * 10 ** d) / 10 ** d; return (v < 0 ? '-' : '') + Math.abs(v).toFixed(d).replace('.', ','); }
 
 function getAllInvItems() {
   const items = getInvGroups().flatMap(g => g.items.map(i => ({...i})));
@@ -8408,7 +8408,7 @@ function populateAuditGrid() {
       const safeId = item.key.replace(/[^a-z0-9]/gi,'_');
       const agKg = item.fg && wh === 'main' ? agingBatches(item.key.slice(3)).reduce((a, p) => a + (p.totalKg || 0), 0) : 0;
       const sysQ = qty + agKg;
-      const fq = item.unit==='г' ? (+sysQ.toFixed(0)).toLocaleString('uk-UA') : (+sysQ.toFixed(3)).toLocaleString('uk-UA', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+      const fq = (item.unit==='г' ? (+sysQ.toFixed(0)).toLocaleString('uk-UA') : (+sysQ.toFixed(3)).toLocaleString('uk-UA', { minimumFractionDigits: 3, maximumFractionDigits: 3 }));
       html += `<div class="inv-row aud-row" data-label="${escHtml(item.name.toLowerCase())}">
         <div class="inv-label">${escHtml(item.name)}${agKg > 0 ? `<div class="aud-aging">враховано ${kgFmt(agKg)} на витримці – рахуйте разом з нею</div>` : ''}</div>
         <div class="aud-sys" title="Залишок за обліком">${fq}</div>
@@ -9840,7 +9840,7 @@ function restoreRecipe(id) {
   const entry = DB.deletedRecipes.splice(idx, 1)[0];
   const { deletedAt, savedStock, ...recipe } = entry;
   DB.recipes.push(recipe);
-  if (savedStock) DB.finishedGoods[id] = savedStock;
+  if (savedStock) DB.finishedGoods[id] = (DB.finishedGoods[id] || 0) + savedStock;   // + партії, що дозріли, поки рецепт був видалений
   saveDB();
   renderRecipeList();
   renderRecipeBar();
@@ -9852,14 +9852,22 @@ async function purgeRecipe(id) {
   const r = DB.deletedRecipes.find(x => x.id === id);
   if (!r || !await uiConfirm(`Видалити «${r.name}» назавжди? Відновити його вже не вийде.`)) return;
   DB.deletedRecipes = DB.deletedRecipes.filter(x => x.id !== id);
+  purgeRecipeStock(id);
   saveDB();
   renderRecipeList();
+}
+function purgeRecipeStock(id) {
+  if (DB.recipes.some(r => r.id === id)) return;
+  delete DB.finishedGoods[id];
+  delete whMap('fg')[id];
 }
 
 async function emptyTrash() {
   const n = (DB.deletedRecipes || []).length;
   if (!n || !await uiConfirm(`Видалити назавжди всі видалені рецепти (${n})? Відновити їх уже не вийде.`)) return;
+  const ids = DB.deletedRecipes.map(r => r.id);
   DB.deletedRecipes = [];
+  ids.forEach(purgeRecipeStock);
   saveDB();
   setRecipeFilter('all');
   showToast('Видалені рецепти очищено');
