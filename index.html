@@ -1881,6 +1881,19 @@ html body .has-ind.has-ind > button:active{transform:scale(.93);transition-durat
 .fin-table.done-tbl td:nth-child(2),.fin-table.done-tbl td:nth-child(3),.fin-table.done-tbl td:nth-child(4){text-align:center!important;}
 .fin-table.done-tbl th:nth-child(5),.fin-table.done-tbl td:nth-child(5){padding-left:20px;}
 .fin-table.done-tbl td:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* «На витримці»: пропорційні колонки, числа й дати по центру */
+@media (min-width:641px){
+  html body .fin-table.fx-aging{table-layout:fixed;width:100%;}
+  html body .fin-table.fx-aging th:nth-child(1){width:31%!important;}
+  html body .fin-table.fx-aging th:nth-child(2){width:13%!important;}
+  html body .fin-table.fx-aging th:nth-child(3){width:16%!important;}
+  html body .fin-table.fx-aging th:nth-child(4){width:18%!important;}
+  html body .fin-table.fx-aging th:nth-child(5){width:22%!important;}
+  html body .fin-table.fx-aging th:nth-child(2),html body .fin-table.fx-aging td:nth-child(2),
+  html body .fin-table.fx-aging th:nth-child(3),html body .fin-table.fx-aging td:nth-child(3),
+  html body .fin-table.fx-aging th:nth-child(4),html body .fin-table.fx-aging td:nth-child(4){text-align:center!important;}
+}
 </style>
 <script>
 // ── Вхід за паролем ──
