@@ -1862,6 +1862,16 @@ html body .has-ind.has-ind > button:active{transform:scale(.93);transition-durat
 @keyframes pageIn{from{opacity:0;top:10px}to{opacity:1;top:0}}
 .page-in{position:relative;animation:pageIn .42s cubic-bezier(.32,.72,0,1) both;}
 @media (prefers-reduced-motion:reduce){.seg-ind,.has-ind > button{transition:none!important}.page-in{animation:none}}
+
+/* Поля в два стовпці: підписи в одному рядку, короткий підпис – по центру відносно довгого навпроти */
+.g2.lbl-mid{grid-template-rows:auto auto;row-gap:6px!important;align-items:stretch!important;}
+.g2.lbl-mid > .field{display:contents!important;}
+.g2.lbl-mid > .field > label{grid-row:1;align-self:center;margin:0;}
+.g2.lbl-mid > .field > :not(label){grid-row:2;align-self:start;}
+.g2.lbl-mid > .field:nth-child(1) > *{grid-column:1;}
+.g2.lbl-mid > .field:nth-child(2) > *{grid-column:2;}
+.rc-price{font-size:11.5px;color:var(--text2);line-height:1.5;margin:-2px 0 12px;padding-left:4px;}
+.rc-price:empty{display:none;}
 </style>
 <script>
 // ── Вхід за паролем ──
@@ -2117,7 +2127,7 @@ document.documentElement.classList.add('locked', 'decoy');
     <div class="sklad-subpage" id="sklPage-vyrobnytstvo">
     <div class="ops-box">
       <div class="ops-title"><span>Зафіксувати виробництво</span></div>
-      <div class="g2" style="margin-bottom:10px">
+      <div class="g2 lbl-mid" style="margin-bottom:10px">
         <div class="field"><label>Рецепт</label>
           <select id="prodRecipe" class="finp" style="height:36px;padding:0 8px" onchange="prodAgingFromRecipe();updateProdPreview()"></select>
         </div>
@@ -2126,7 +2136,7 @@ document.documentElement.classList.add('locked', 'decoy');
         </div>
       </div>
       <div id="prodPreview"></div>
-      <div class="g2" style="margin-bottom:10px">
+      <div class="g2 lbl-mid" style="margin-bottom:10px">
         <div class="field"><label>Дата виробництва – початок витримки <span style="color:var(--red)">*</span></label>
           <input type="date" id="prodDate" class="finp" oninput="this.classList.remove('inp-err');prodAgingFromRecipe()" onchange="prodAgingFromRecipe()">
         </div>
@@ -2297,12 +2307,6 @@ document.documentElement.classList.add('locked', 'decoy');
             <input type="number" id="receiptQty" class="finp" min="0" step="0.001" placeholder="0.000">
           </div>
         </div>
-        <div class="g2" style="margin-bottom:10px">
-          <div class="field"><label>Склад</label>
-            <select id="receiptWh" class="finp" style="height:36px;padding:0 8px"><option value="main">Основний склад</option><option value="garage">Склад гараж</option></select>
-          </div>
-          <div></div>
-        </div>
         <div class="new-item-box" id="receiptNewBox" style="display:none">
           <div class="g3">
             <div class="field"><label>Група</label>
@@ -2323,15 +2327,16 @@ document.documentElement.classList.add('locked', 'decoy');
             </div>
           </div>
         </div>
-        <div class="g2" style="margin-bottom:12px">
+        <div class="g2" style="margin-bottom:10px">
+          <div class="field"><label>Склад</label>
+            <select id="receiptWh" class="finp" style="height:36px;padding:0 8px"><option value="main">Основний склад</option><option value="garage">Склад гараж</option></select>
+          </div>
           <div class="field">
             <label>Вхідна ціна <span id="receiptPriceUnit" style="font-weight:400;text-transform:none;letter-spacing:0">(грн/кг)</span></label>
             <input type="number" id="receiptPrice" class="finp" min="0" step="1" placeholder="Не змінювати">
           </div>
-          <div class="field" style="justify-content:flex-end">
-            <div id="receiptCurrentPrice" style="font-size:11px;color:var(--text2);line-height:1.5;padding-bottom:6px"></div>
-          </div>
         </div>
+        <div id="receiptCurrentPrice" class="rc-price"></div>
         <button class="full-action-btn" onclick="flashSave(this, confirmReceipt, 'receipts', 'Прихід збережено')">✓ Зберегти прихід</button>
       </div>
       <div class="ops-box">
@@ -7911,7 +7916,7 @@ function renderTransferLog() {
   const el = gn('transferLog'); if (!el) return;
   const list = [...(DB.transfers || [])].sort((a, b) => b.date.localeCompare(a.date));
   if (!list.length) { el.innerHTML = '<div class="log-empty">Переміщень ще не було</div>'; return; }
-  const dd = iso => new Date(iso).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const dd = iso => new Date(iso).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit' });
   el.innerHTML = list.slice(0, 60).map(t => {
     const kg = t.lines.reduce((s, l) => s + (l.unit === 'г' ? l.qty / 1000 : l.qty), 0);
     return `<div class="log-entry ord-entry">
