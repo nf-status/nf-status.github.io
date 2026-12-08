@@ -1872,6 +1872,15 @@ html body .has-ind.has-ind > button:active{transform:scale(.93);transition-durat
 .g2.lbl-mid > .field:nth-child(2) > *{grid-column:2;}
 .rc-price{font-size:11.5px;color:var(--text2);line-height:1.5;margin:-2px 0 12px;padding-left:4px;}
 .rc-price:empty{display:none;}
+
+/* «Завершили витримку»: однакові проміжки між колонками */
+.fin-table.done-tbl{table-layout:fixed;width:100%;min-width:640px;}
+.fin-table.done-tbl col.c-name{width:26%;}
+.fin-table.done-tbl col.c-mid{width:15%;}
+.fin-table.done-tbl th:nth-child(2),.fin-table.done-tbl th:nth-child(3),.fin-table.done-tbl th:nth-child(4),
+.fin-table.done-tbl td:nth-child(2),.fin-table.done-tbl td:nth-child(3),.fin-table.done-tbl td:nth-child(4){text-align:center!important;}
+.fin-table.done-tbl th:nth-child(5),.fin-table.done-tbl td:nth-child(5){padding-left:20px;}
+.fin-table.done-tbl td:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 </style>
 <script>
 // ── Вхід за паролем ──
@@ -6894,7 +6903,7 @@ function reportAging() {
 `
     : `<div class="log-empty">${agingLsFilter ? 'Зараз на витримці немає ' + (agingLsFilter === 'light' ? 'Light' : 'Strong') : 'Зараз на витримці нічого немає'}</div>`}
     <div class="rep-sec-title">Завершили витримку за обраний період</div>
-    ${done.length ? `<table class="fin-table"><thead><tr><th style="text-align:left">Продукт</th><th>Кількість</th><th>Виготовлено</th><th>Готово</th><th style="text-align:left">Як</th></tr></thead>
+    ${done.length ? `<table class="fin-table done-tbl"><colgroup><col class="c-name"><col class="c-mid"><col class="c-mid"><col class="c-mid"><col></colgroup><thead><tr><th style="text-align:left">Продукт</th><th>Кількість</th><th>Виготовлено</th><th>Готово</th><th style="text-align:left">Як</th></tr></thead>
       <tbody>${done.map(p => `<tr><td style="text-align:left">${escHtml(cleanName(p.recipeName))}</td><td>${kgFmt(p.totalKg)}</td><td class="muted">${fmtDT(p.agingStart || p.date)}</td><td>${fmtDT(p.agingUntil)}</td><td class="muted" style="text-align:left">${p.earlyRelease ? 'достроково (план ' + fmtDT(p.plannedUntil) + ')' : 'за терміном'}</td></tr>`).join('')}</tbody></table>`
     : '<div class="log-empty">За цей період партій не завершувалось</div>'}`;
 }
