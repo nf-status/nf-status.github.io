@@ -5136,15 +5136,40 @@ async function exportJournalPDF(kind) {
   const nm = x => escHtml(String(x || '').replace(/^(TK|ТК)\s+/i, ''));
   const byDate = (a, b) => a.date.localeCompare(b.date);
   const L = 'style="text-align:left"';
-  let head = '', rows = [], total = '', summary = [];
+  let head = '', rows = [], total = '', summary = [], summaryTop = '';
   if (kind === 'prod') {
     const l = DB.productions.filter(p => inR(p.date)).sort(byDate);
-    head = `<th style="text-align:left;width:90px">Дата</th><th ${L}>Продукт</th><th>Кількість</th><th>Собівартість</th>`;
-    rows = l.map(p => `<td ${L}>${dd(p.date)}</td><td ${L}>${nm(p.recipeName)}${p.released === false ? ' <span class="muted">(на витримці)</span>' : ''}</td><td>${kgFmt(p.totalKg)}</td><td>${m(prodCostOf(p))}</td>`);
-    total = `<td ${L}><b>Всього</b></td><td ${L}>${l.length} парт.</td><td><b>${kgFmt(l.reduce((a, p) => a + p.totalKg, 0))}</b></td><td><b>${m(l.reduce((a, p) => a + prodCostOf(p), 0))}</b></td>`;
-    const st = {}; l.forEach(p => { const o = st[p.recipeId] ||= { n: p.recipeName, c: 0, kg: 0, cost: 0 }; o.c++; o.kg += p.totalKg; o.cost += prodCostOf(p); });
+    const LS = { light: 'Light', strong: 'Strong', other: 'Інше' };
+    const typ = p => shipStrength(p);
+    head = `<th style="text-align:left;width:90px">Дата</th><th ${L}>Продукт</th><th style="text-align:left;width:70px">Тип</th><th>Кількість</th><th>Собівартість</th>`;
+    rows = l.map(p => `<td ${L}>${dd(p.date)}</td><td ${L}>${nm(p.recipeName)}${p.released === false ? ' <span class="muted">(на витримці)</span>' : ''}</td><td ${L}>${LS[typ(p)]}</td><td>${kgFmt(p.totalKg)}</td><td>${m(prodCostOf(p))}</td>`);
+    const totKg = l.reduce((a, p) => a + p.totalKg, 0);
+    total = `<td ${L}><b>Всього</b></td><td ${L}>${l.length} парт.</td><td></td><td><b>${kgFmt(totKg)}</b></td><td><b>${m(l.reduce((a, p) => a + prodCostOf(p), 0))}</b></td>`;
+    // Загальна інформація вгорі звіту
+    const kgOf = f => l.filter(f).reduce((a, p) => a + p.totalKg, 0);
+    const agingKg = kgOf(p => p.released === false), otherKg = kgOf(p => typ(p) === 'other');
+    const cell = (lbl, val, sub) => `<div><span>${lbl}</span><b>${val}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
+    const nBy = f => l.filter(f).length;
+    if (l.length) summaryTop = `<div class="bl-sec"><h2>Загальна інформація</h2><div class="metric-grid" style="grid-template-columns:repeat(3,1fr)">
+      ${cell('Light', kgFmt(kgOf(p => typ(p) === 'light')), nBy(p => typ(p) === 'light') + ' парт.')}
+      ${cell('Strong', kgFmt(kgOf(p => typ(p) === 'strong')), nBy(p => typ(p) === 'strong') + ' парт.')}
+      ${cell('Загальна кількість', kgFmt(totKg), otherKg > 5e-4 ? 'у т.ч. інше ' + kgFmt(otherKg) : '')}
+      ${cell('Партій', l.length, '')}
+      ${cell('На витримці', kgFmt(agingKg), nBy(p => p.released === false) + ' парт.')}
+      ${cell('Готовий продукт', kgFmt(totKg - agingKg), nBy(p => p.released !== false) + ' парт.')}
+    </div></div>`;
+    const st = {}; l.forEach(p => { const o = st[p.recipeId] ||= { n: p.recipeName, t: typ(p), c: 0, kg: 0, cost: 0 }; o.c++; o.kg += p.totalKg; o.cost += prodCostOf(p); });
     const stl = Object.values(st).sort((a, b) => b.kg - a.kg);
-    if (stl.length > 1) summary.push(`<div class="bl-sec"><h2>За продуктами</h2><table><thead><tr><th ${L}>Продукт</th><th>Партій</th><th>Вироблено</th><th>Собівартість</th></tr></thead><tbody>${stl.map(o => `<tr><td ${L}>${nm(o.n)}</td><td>${o.c}</td><td>${kgFmt(o.kg)}</td><td>${m(o.cost)}</td></tr>`).join('')}</tbody></table></div>`);
+    if (stl.length > 1) {
+      // За продуктами – блоками Light / Strong з підсумком кожного блоку
+      const body = ['light', 'strong', 'other'].map(t => {
+        const g = stl.filter(o => o.t === t); if (!g.length) return '';
+        return `<tr class="grp-row"><td colspan="4">${LS[t]}</td></tr>`
+          + g.map(o => `<tr><td ${L}>${nm(o.n)}</td><td>${o.c}</td><td>${kgFmt(o.kg)}</td><td>${m(o.cost)}</td></tr>`).join('')
+          + `<tr class="tot"><td ${L}>Разом ${LS[t]}</td><td>${g.reduce((a, o) => a + o.c, 0)}</td><td>${kgFmt(g.reduce((a, o) => a + o.kg, 0))}</td><td>${m(g.reduce((a, o) => a + o.cost, 0))}</td></tr>`;
+      }).join('');
+      summary.push(`<div class="bl-sec"><h2>За продуктами</h2><table><thead><tr><th ${L}>Продукт</th><th>Партій</th><th>Вироблено</th><th>Собівартість</th></tr></thead><tbody>${body}</tbody></table></div>`);
+    }
   } else if (kind === 'rep') {
     const st = {};
     DB.productions.filter(p => inR(p.date)).forEach(p => { const o = st[p.recipeId] ||= { n: p.recipeName, c: 0, kg: 0, cost: 0 }; o.c++; o.kg += p.totalKg; o.cost += prodCostOf(p); });
@@ -5176,6 +5201,7 @@ async function exportJournalPDF(kind) {
   }
   const blocks = [
     `<header><h1>${cfg[2]}</h1><div class="meta">${escHtml(label)} · сформовано ${dd(new Date())}</div></header>`,
+    summaryTop,
     rows.length ? `<div class="bl-sec"><table><thead><tr>${head}</tr></thead><tbody>${rows.map(r => `<tr>${r}</tr>`).join('')}<tr class="tot">${total}</tr></tbody></table></div>` : '<p class="muted">Записів за період немає</p>',
     ...(rows.length ? summary : []),
   ];
@@ -9209,11 +9235,11 @@ function renderShipLog() {
     const lsShort = lsParts.map(([k, l]) => `<span class="ls-kg ls-${k}">${l} ${kgFmt(lsKg[k])}</span>`).join('');
     const meta = isOrd ? `<div class="ord-meta">${g.no ? '№ ' + ordNo(g.no) + ' · ' : ''}${g.lines.length} поз.${lsShort ? '<span class="ls-sep">·</span>' + lsShort : ''}<svg class="ord-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>` : '';
     const info = [['Склад', whName(o.wh || g.lines[0].wh)], ['Телефон', o.phone], ['Доставка', o.delivery], ['Примітка', o.note]].filter(([, v]) => v);
-    const lsFull = lsParts.length ? `<div class="ord-ls">${lsParts.map(([k, l]) => `<div><span>${l}</span><span>${kgFmt(lsKg[k])}</span></div>`).join('')}<div class="tot"><span>Разом</span><span>${kgFmt(kg)}</span></div></div>` : '';
+    const lsFull = lsParts.length ? `<div class="ord-ls">${lsParts.map(([k, l]) => `<div><span>${l}</span><span>${kgFmt(lsKg[k])}</span></div>`).join('')}</div>` : '';
     const sub = isOrd ? `<div class="ord-det"><div>
-        ${lsFull}
         <div class="ord-sub">${g.lines.map(s => `<div><span>${escHtml(ordName(s.recipeName))}</span><span>${kgFmt(s.amountKg)}${s.pricePerKg ? ' × ' + m(s.pricePerKg) + ' = ' + m(s.totalSum) : ''}</span></div>`).join('')}</div>
         ${info.length ? `<div class="ord-info">${info.map(([k, v]) => `<div><span>${k}</span><span>${escHtml(v)}</span></div>`).join('')}</div>` : ''}
+        ${lsFull}
       </div></div>` : '';
     const pdf = isOrd
       ? `<div class="pdf-wrap ord-pdf"><button type="button" class="ord-gear" onclick="toggleOrdPdf(event,this)" title="Дії" aria-label="Дії">${ORD_I.gear}</button><div class="pdf-menu ctx-menu ord-pdf-menu">
