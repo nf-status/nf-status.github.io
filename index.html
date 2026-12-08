@@ -1894,6 +1894,78 @@ html body .has-ind.has-ind > button:active{transform:scale(.93);transition-durat
   html body .fin-table.fx-aging th:nth-child(3),html body .fin-table.fx-aging td:nth-child(3),
   html body .fin-table.fx-aging th:nth-child(4),html body .fin-table.fx-aging td:nth-child(4){text-align:center!important;}
 }
+
+/* Картка рецепта: кнопка «Готово достроково» */
+.ri-rows>div.ri-aging{align-items:center;}
+.ri-rows>div.ri-aging span{flex:1 1 auto;}
+.ri-rel{flex:0 0 auto;border:0;background:rgba(118,118,128,.12);color:var(--text1,#1D1D1F);font:inherit;font-size:12px;border-radius:999px;padding:5px 11px;cursor:pointer;white-space:nowrap;transition:background .2s,transform .3s cubic-bezier(.3,1.4,.45,1);}
+.ri-rel:hover{background:rgba(118,118,128,.2);}
+.ri-rel:active{transform:scale(.94);transition-duration:.1s;}
+/* Пошук: маленький хрестик, що стирає введений текст */
+.clr-x{display:none;flex:0 0 auto;align-items:center;justify-content:center;width:18px;height:18px;margin:0 2px 0 4px;padding:0;border:0;border-radius:50%;background:rgba(118,118,128,.28);color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.clr-x svg{display:block;}
+.clr-x:hover{background:rgba(118,118,128,.45);}
+input:not(:placeholder-shown) ~ .clr-x{display:inline-flex;}
+.sx .clr-x{order:-1;margin:0 10px 0 6px;}
+.sx:not(.open) .clr-x{display:none!important;}
+.clr-wrap{position:relative;display:block;}
+.clr-wrap > .clr-x{position:absolute;right:8px;top:50%;margin:-9px 0 0;}
+.clr-wrap > .ss-search{padding-right:32px;}
+#ssPop.rp-mode .clr-wrap{display:none!important;}
+.ss-search[style*="none"] ~ .clr-x{display:none!important;}
+#recipeSearch::-webkit-search-cancel-button{-webkit-appearance:none;display:none;}
+@media (max-width:640px){#hdrRecipeActions .rec-search .mini-search input{order:1;}#hdrRecipeActions .rec-search .mini-search .clr-x{order:2;margin:0 12px 0 6px;}#hdrRecipeActions .rec-search:not(.open) .clr-x{display:none!important;}}
+
+/* ═══ Календар у стилі iOS (замість стандартного вікна браузера) ═══ */
+.ioscal{position:fixed;z-index:7000;display:none;width:316px;box-sizing:border-box;padding:12px 10px 6px;border-radius:18px;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);box-shadow:0 18px 50px rgba(0,0,0,.18),0 2px 10px rgba(0,0,0,.06),0 0 0 .5px rgba(0,0,0,.1);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;color:#000;-webkit-user-select:none;user-select:none;opacity:0;transform:scale(.9);-webkit-tap-highlight-color:transparent;}
+.ioscal.show{display:block;}
+.ioscal.in{opacity:1;transform:none;transition:opacity .18s ease,transform .42s cubic-bezier(.32,.72,0,1);}
+.ioscal.out{opacity:0;transform:scale(.96);transition:opacity .15s ease,transform .15s ease;}
+.ioscal button{font-family:inherit;-webkit-tap-highlight-color:transparent;}
+.ic-head{display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 2px 0 8px;margin-bottom:4px;}
+.ic-title{display:inline-flex;align-items:center;gap:7px;border:0;background:none;padding:4px 0;font-size:17px;font-weight:600;letter-spacing:-.3px;color:#000;cursor:pointer;transition:color .2s;}
+.ic-title:active{opacity:.5;}
+.ic-chev{color:#007AFF;transition:transform .35s cubic-bezier(.32,.72,0,1);}
+.ioscal.wheels .ic-title{color:#007AFF;}
+.ioscal.wheels .ic-chev{transform:rotate(90deg);}
+.ic-nav{display:flex;gap:2px;transition:opacity .2s;}
+.ioscal.wheels .ic-nav{opacity:0;pointer-events:none;}
+.ic-nav button{width:40px;height:36px;border:0;background:none;border-radius:10px;color:#007AFF;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:background .15s,opacity .15s;}
+.ic-nav button:hover{background:rgba(0,122,255,.08);}
+.ic-nav button:active{opacity:.35;}
+.ic-body{position:relative;height:266px;}
+.ic-days,.ic-wheels{position:absolute;inset:0;transition:opacity .22s ease,transform .35s cubic-bezier(.32,.72,0,1);}
+.ic-wheels{display:flex;opacity:0;pointer-events:none;transform:scale(.97);}
+.ioscal.wheels .ic-wheels{opacity:1;pointer-events:auto;transform:none;}
+.ioscal.wheels .ic-days{opacity:0;pointer-events:none;transform:scale(.97);}
+.ic-wd{display:grid;grid-template-columns:repeat(7,1fr);height:24px;align-items:center;}
+.ic-wd span{text-align:center;font-size:12.5px;font-weight:600;letter-spacing:.2px;color:rgba(60,60,67,.32);text-transform:uppercase;}
+.ic-grid{display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:40px;}
+.ic-grid button{position:relative;isolation:isolate;border:0;background:none;padding:0;font-size:19px;font-weight:400;color:#000;cursor:pointer;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;transition:color .2s;}
+.ic-grid button::before{content:'';position:absolute;z-index:-1;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:rgba(118,118,128,.12);opacity:0;transform:scale(.55);transition:transform .32s cubic-bezier(.32,.72,0,1),opacity .2s,background .2s;}
+.ic-grid button:hover::before{opacity:1;transform:none;}
+.ic-grid button:active::before{transform:scale(.88);}
+.ic-grid button.today{color:#007AFF;font-weight:600;}
+.ic-grid button.sel{color:#007AFF;font-weight:600;}
+.ic-grid button.sel::before{opacity:1;transform:none;background:rgba(0,122,255,.13);}
+.ic-grid button.sel.today{color:#fff;}
+.ic-grid button.sel.today::before{background:#007AFF;}
+.ic-grid button:disabled{color:rgba(60,60,67,.22);cursor:default;}
+.ic-grid button:disabled::before{display:none;}
+.ic-grid.ic-l{animation:icSlideL .34s cubic-bezier(.32,.72,0,1);}
+.ic-grid.ic-r{animation:icSlideR .34s cubic-bezier(.32,.72,0,1);}
+@keyframes icSlideL{from{opacity:0;transform:translateX(-22px);}}
+@keyframes icSlideR{from{opacity:0;transform:translateX(22px);}}
+.ic-band{position:absolute;left:4px;right:4px;top:50%;height:36px;margin-top:-18px;border-radius:9px;background:rgba(118,118,128,.12);pointer-events:none;}
+.ic-wheel{position:relative;height:100%;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;padding:115px 0;box-sizing:border-box;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);}
+.ic-wheel::-webkit-scrollbar{display:none;}
+.ic-wheel[data-w="m"]{flex:1.35 1 0;}
+.ic-wheel[data-w="y"]{flex:1 1 0;}
+.ic-wheel>div{height:36px;line-height:36px;text-align:center;font-size:20px;letter-spacing:-.3px;scroll-snap-align:center;cursor:pointer;font-variant-numeric:tabular-nums;will-change:transform,opacity;}
+.ic-foot{display:flex;justify-content:space-between;align-items:center;margin-top:2px;padding:2px 0 0;}
+.ic-foot button{border:0;background:none;font-size:15px;color:#007AFF;padding:8px 10px;cursor:pointer;border-radius:10px;transition:background .15s,opacity .15s;}
+.ic-foot button:hover{background:rgba(0,122,255,.08);}
+.ic-foot button:active{opacity:.35;}
 </style>
 <script>
 // ── Вхід за паролем ──
@@ -5117,6 +5189,8 @@ function openRecipeInfo(rid) {
   wrap.addEventListener('click', e => {
     if (e.target === wrap || e.target.closest('[data-close]')) return close();
     if (e.target.closest('[data-pdf]')) return exportRecipeInfoPDF(rid, per);
+    const rel = e.target.closest('[data-rel]');
+    if (rel) { releaseBatchNow(rel.dataset.rel).then(() => { if (wrap.isConnected) draw(); }); return; }
     const b = e.target.closest('.ri-per button'); if (b) { per = b.dataset.p; draw(); return; }
     const t = e.target.closest('.ri-tiles [data-f]'); if (t) { flt = flt === t.dataset.f ? 'all' : t.dataset.f; draw(); }
   });
@@ -5131,7 +5205,7 @@ function openRecipeInfo(rid) {
     let listHtml;
     if (flt === 'stock') {
       listHtml = `<div class="rep-sec-title" style="margin-top:14px">На витримці</div>` + (d.agingList.length
-        ? `<div class="ri-rows">${d.agingList.map(p => `<div><span>${dd(p.date)} · готово ${dd(p.agingUntil)}</span><b>${kg(p.totalKg)}</b></div>`).join('')}</div>`
+        ? `<div class="ri-rows">${d.agingList.map(p => `<div class="ri-aging"><span>${dd(p.date)} · готово ${dd(p.agingUntil)}</span><b>${kg(p.totalKg)}</b>${p.released === false ? `<button type="button" class="ri-rel" data-rel="${p.id}">Готово достроково</button>` : ''}</div>`).join('')}</div>`
         : '<div class="log-empty">Партій на витримці немає</div>');
     } else {
       const ops = (flt === 'all' ? d.ops : d.ops.filter(o => o.k === flt));
@@ -5979,7 +6053,7 @@ function openSS(sel, initialQuery) {
       sel._ss.wrap.appendChild(q);
     }
     q.value = search.value;
-    q.placeholder = sel.options[sel.selectedIndex]?.text || '';
+    q.placeholder = sel.options[sel.selectedIndex]?.text || ' ';
     pop.style.visibility = 'hidden';
     setTimeout(() => { if (ssState && ssState.sel === sel) ssPlace(sel, pop); pop.style.visibility = ''; }, 260);
     q.focus({ preventScroll: true });
@@ -7686,7 +7760,7 @@ function renderInvAromaManage() {
   groups.sort((a, b) => (a.pref === '') - (b.pref === ''));   // «Інші» – в кінці
   let html = '';
   groups.forEach(g => {
-    const items = invWh === 'all' ? g.items : g.items.filter(f => whQty('inv', 'flav_' + f.name, invWh) >= 5e-4);
+    const items = invWh === 'all' ? g.items : g.items.filter(f => Math.abs(whQty('inv', 'flav_' + f.name, invWh)) >= 5e-4);
     if (!items.length) return;
     let sum = 0, kgSum = 0;
     html += `<div class="inv-group-hdr">${g.pref ? 'Ароматизатори ' + escHtml(g.pref) : 'Інші ароматизатори'}</div>`;
@@ -7695,7 +7769,7 @@ function renderInvAromaManage() {
       const qty = whQty('inv', key, invWh);
       const minV = (DB.invMin || {})[key] || 0;
       const fprice = f.price || 0;
-      sum += qty * fprice; kgSum += qty;
+      sum += Math.max(0, qty) * fprice; kgSum += Math.max(0, qty);
       const low = qty < 0.001;
       const warn = invWh === 'all' && !low && minV > 0 && qty < minV;
       html += `<div class="inv-row inv-row5${low ? ' inv-low' : (warn ? ' inv-warn' : '')}">
@@ -7753,23 +7827,25 @@ function whMap(kind) {
   const g = DB.whStock.garage || (DB.whStock.garage = { inv: {}, fg: {} });
   return g[kind] || (g[kind] = {});
 }
-function whTotal(kind, key) { return Math.max(0, kind === 'fg' ? (DB.finishedGoods[key] || 0) : (DB.inventory[key] || 0)); }
+// Загальний залишок = основний склад + гараж. Виробництво працює лише з основним складом,
+// тому основний може піти в мінус (нестача після «все одно провести»), а гараж при цьому не чіпається.
+function whTotal(kind, key) { return kind === 'fg' ? (DB.finishedGoods[key] || 0) : (DB.inventory[key] || 0); }
 function whQty(kind, key, wh) {
   const t = whTotal(kind, key);
   if (!wh || wh === 'all') return t;
-  const g = Math.min(+whMap(kind)[key] || 0, t);
-  return wh === 'garage' ? g : Math.max(0, t - g);
+  const g = Math.max(0, +whMap(kind)[key] || 0);
+  return wh === 'garage' ? g : t - g;
 }
 function whAddGarage(kind, key, d) {
   const m = whMap(kind), v = Math.round(((+m[key] || 0) + d) * 1e6) / 1e6;
   if (v > 5e-7) m[key] = v; else delete m[key];
 }
-// У гаражі не може лежати більше, ніж є загалом (виробництво й пересорт беруть спершу з основного складу)
+// Прибирає порожні / некоректні записи гаража (гараж не може бути від'ємним)
 function whClamp() {
   ['inv', 'fg'].forEach(kind => {
     const m = whMap(kind);
     Object.keys(m).forEach(k => {
-      const v = Math.min(+m[k] || 0, whTotal(kind, k));
+      const v = +m[k] || 0;
       if (v > 5e-7) m[k] = Math.round(v * 1e6) / 1e6; else delete m[k];
     });
   });
@@ -7787,11 +7863,13 @@ function setInvWh(w) {
   renderInventory();
 }
 // На вкладках «Основний» і «Гараж» – лише позиції, що є в наявності; на «Усі склади» – усе
-function invShown(items, kind) { return invWh === 'all' ? items : items.filter(i => whQty(kind, i.key, invWh) >= 5e-4); }
+function invShown(items, kind) { return invWh === 'all' ? items : items.filter(i => Math.abs(whQty(kind, i.key, invWh)) >= 5e-4); }
 function invQtyNote(kind, key, unit) {
   if (invWh !== 'all') return '';
-  const g = whQty(kind, key, 'garage');
-  return g > 5e-4 ? `<span class="wh-sub">з них у гаражі ${unit === 'г' ? Math.round(g) + ' г' : kgFmt(g)}</span>` : '';
+  const g = whQty(kind, key, 'garage'), m = whQty(kind, key, 'main');
+  const f = v => unit === 'г' ? fmtQty(v, 'г') + ' г' : kgFmt(v);
+  if (g <= 5e-4) return '';
+  return `<span class="wh-sub">${m < -5e-4 ? `у гаражі ${f(g)} · на основному ${f(m)}` : `з них у гаражі ${f(g)}`}</span>`;
 }
 
 // ── Переміщення між складами
@@ -7848,7 +7926,7 @@ function trTakeAll(btn) {
   const ln = btn.closest('.tr-line'), key = ln.querySelector('.tr-item').value;
   if (!key) { showToast('Спершу оберіть позицію'); return; }
   const [kind, k] = whKind(key);
-  ln.querySelector('.tr-qty').value = +whQty(kind, k, trDir()).toFixed(3);
+  ln.querySelector('.tr-qty').value = +Math.max(0, whQty(kind, k, trDir())).toFixed(3);
   updateTransferPreview();
 }
 function resetTransferForm() {
@@ -7908,7 +7986,6 @@ async function confirmTransfer() {
     const list = Object.entries(auto).map(([k, q]) => `• ${invItemInfo(k).name}: ${kgFmt(q)}`).join('\n');
     if (!await uiConfirm(`На основному складі не вистачає:\n${list}\n\nВиготовити цю кількість із сировини за техкартою і провести переміщення?`, { okText: 'Виготовити й перемістити' })) return;
     if (!(await confirmShortages(renderDeductionRows(res.deductions).shortages))) return;
-    if (!(await whConfirmGarageUse(res.deductions))) return;
     if (!DB.semiProductions) DB.semiProductions = [];
     Object.entries(auto).forEach(([k, q], i) => {
       const r = resolveDeductions(calcSemiDeduction(k, q).deductions, k);
@@ -7955,7 +8032,7 @@ async function deleteTransfer(id) {
   if (!await uiConfirm(`Скасувати переміщення «${whName(t.from)} → ${whName(t.to)}» (${t.lines.length} поз.)?\nПозиції повернуться на «${whName(t.from)}», наскільки вони ще є на «${whName(t.to)}».`)) return;
   t.lines.forEach(l => {
     const [kind, k] = whKind(l.key);
-    const q = Math.min(l.qty, whQty(kind, k, t.to));
+    const q = Math.max(0, Math.min(l.qty, whQty(kind, k, t.to)));
     whAddGarage(kind, k, t.to === 'garage' ? -q : q);
   });
   DB.transfers = DB.transfers.filter(x => x.id !== id);
@@ -7964,14 +8041,6 @@ async function deleteTransfer(id) {
 }
 
 // ── Виробництво: якщо сировини на основному складі не вистачає, а частина лежить у гаражі
-async function whConfirmGarageUse(deductions) {
-  const rows = Object.entries(deductions).map(([key, q]) => {
-    const main = whQty('inv', key, 'main'), g = whQty('inv', key, 'garage');
-    return q > main + 5e-4 && g > 5e-4 ? { it: invItemInfo(key), q: Math.min(q - main, g) } : null;
-  }).filter(Boolean);
-  if (!rows.length) return true;
-  return uiConfirm(`На основному складі не вистачає сировини, частина лежить на «Склад гараж»:\n\n${rows.map(r => `• ${r.it.name}: ${fmtQty(r.q, r.it.unit)} ${r.it.unit}`).join('\n')}\n\nСписати цю кількість з гаража?`, { okText: 'Списати з гаража' });
-}
 
 function getInvGroups() {
   const groups = INV_GROUPS.map(g => ({ group: g.group, items: g.items.slice() }));
@@ -7990,8 +8059,8 @@ function invItemInfo(key) {
 // Кількість у кг (для позицій, що обліковуються в грамах)
 function toKg(key, qty) { return invItemInfo(key).unit === 'г' ? qty / 1000 : qty; }
 // Єдиний формат ваги: 0,500 кг (три знаки, десяткова кома)
-function kgFmt(n) { return (n || 0).toFixed(3).replace('.', ',') + ' кг'; }
-function fmtQty(qty, unit) { return unit === 'г' ? qty.toFixed(0) : qty.toFixed(3).replace('.', ','); }
+function kgFmt(n) { const v = Math.round((n || 0) * 1000) / 1000; return (v < 0 ? '−' : '') + Math.abs(v).toFixed(3).replace('.', ',') + ' кг'; }
+function fmtQty(qty, unit) { const d = unit === 'г' ? 0 : 3, v = Math.round((qty || 0) * 10 ** d) / 10 ** d; return (v < 0 ? '−' : '') + Math.abs(v).toFixed(d).replace('.', ','); }
 
 function getAllInvItems() {
   const items = getInvGroups().flatMap(g => g.items.map(i => ({...i})));
@@ -8019,13 +8088,13 @@ function renderInventory() {
     let groupTotal = 0, groupKg = 0;
     items.forEach(item => {
       const qty = whQty('inv', item.key, invWh);
-      groupKg += item.unit === 'г' ? qty / 1000 : qty;
+      groupKg += Math.max(0, item.unit === 'г' ? qty / 1000 : qty);
       const low = qty < 0.001;
       const disp = fmtQty(qty, item.unit);
       const minV = (DB.invMin || {})[item.key] || 0;
       const warn = invWh === 'all' && !low && minV > 0 && qty < minV;
       const cpk = getItemCostPerKg(item.key, tk);
-      const itemVal = item.unit === 'г' ? (qty / 1000) * cpk : qty * cpk;
+      const itemVal = Math.max(0, item.unit === 'г' ? qty / 1000 : qty) * cpk;
       groupTotal += itemVal;
       const priceCell = invPriceCell(cpk, isPriceEditable(item.key) ? 'receipt' : 'tk');
       html += `<div class="inv-row inv-row5${low ? ' inv-low' : (warn ? ' inv-warn' : '')}">
@@ -8043,7 +8112,7 @@ function renderInventory() {
 
   // Flavors: include in grand total (rows rendered in aroma manage box below)
   (DB.prices.flavorings || []).forEach(f => {
-    grandTotal += whQty('inv', 'flav_' + f.name, invWh) * (f.price || 0);
+    grandTotal += Math.max(0, whQty('inv', 'flav_' + f.name, invWh)) * (f.price || 0);
   });
 
   // Grand total
@@ -8100,13 +8169,13 @@ function renderFinishedGoods() {
   const recipes = DB.recipes;
   if (!recipes.length) { el.innerHTML = '<div class="log-empty">Немає рецептів</div>'; return; }
   let totKg = 0, totSum = 0;
-  const shown = invWh === 'all' ? recipes : recipes.filter(r => whQty('fg', r.id, invWh) >= 5e-4);
+  const shown = invWh === 'all' ? recipes : recipes.filter(r => Math.abs(whQty('fg', r.id, invWh)) >= 5e-4);
   if (!shown.length) { el.innerHTML = `<div class="log-empty">На складі «${whName(invWh)}» готової продукції немає</div>`; return; }
   el.innerHTML = [...shown]
     .sort((a,b) => a.name.localeCompare(b.name,'uk'))
     .map(r => {
       const kg = whQty('fg', r.id, invWh);
-      totKg += kg;
+      totKg += Math.max(0, kg);
       if (kg > 0) { try { totSum += kg * (calcRecipeCostData(r.data).perKg || 0); } catch (_) {} }
       const name = r.name.replace(/^(TK|ТК)\s+/i,'');
       const low = kg < 0.001;
@@ -8307,12 +8376,13 @@ async function deleteReceipt(id) {
   if (!r) return;
   const cur = whQty('inv', r.key, r.wh || 'main');
   let msg = `Скасувати прихід «${r.itemName}» +${r.qty} ${r.unit}?\nКількість буде знята зі складу «${whName(r.wh)}».`;
-  if (cur < r.qty) msg += `\n\nУвага: там лише ${+cur.toFixed(3)} ${r.unit} – залишок стане 0.`;
+  if (cur < r.qty - 5e-4) msg += r.wh === 'garage'
+    ? `\n\nУвага: там лише ${fmtQty(cur, r.unit)} ${r.unit} – решту (${fmtQty(r.qty - Math.max(0, cur), r.unit)} ${r.unit}) буде знято з основного складу, залишок може стати від'ємним.`
+    : `\n\nУвага: там лише ${fmtQty(cur, r.unit)} ${r.unit} – залишок стане ${fmtQty(cur - r.qty, r.unit)} ${r.unit}.`;
   if (r.price) msg += '\nЦіна в прайсі не змінюється.';
   if (!await uiConfirm(msg)) return;
-  const take = Math.min(cur, r.qty);
-  DB.inventory[r.key] = Math.max(0, (DB.inventory[r.key] || 0) - take);
-  if (r.wh === 'garage') whAddGarage('inv', r.key, -take);
+  DB.inventory[r.key] = Math.round(((DB.inventory[r.key] || 0) - r.qty) * 1e6) / 1e6;
+  if (r.wh === 'garage') whAddGarage('inv', r.key, -Math.min(Math.max(0, cur), r.qty));
   DB.receipts = DB.receipts.filter(x => x.id !== id);
   saveDB(); renderReceiptLog(); renderInventory(); renderRecipeList();
   showToast('Прихід скасовано');
@@ -8491,16 +8561,16 @@ function confirmWriteoff() {
   const rec = isFg ? DB.recipes.find(r => r.id === rid) : null;
   const wh = whVal('writeoffWh');
   const [kind, k] = whKind(key);
-  const avail = whQty(kind, k, wh), other = whQty(kind, k, wh === 'garage' ? 'main' : 'garage');
-  // зі складу можна списати лише те, що на ньому лежить (інакше списалося б з іншого складу)
-  if (qty > avail + 5e-4 && (wh === 'garage' || other > 5e-4)) {
+  const avail = whQty(kind, k, wh);
+  // зі складу можна списати лише те, що на ньому лежить
+  if (qty > avail + 5e-4) {
     const u = opt?.dataset.unit || 'кг';
     showToast(`На складі «${whName(wh)}» лише ${fmtQty(avail, u)} ${u}`); return;
   }
   const before = isFg ? (DB.finishedGoods[rid] || 0) : (DB.inventory[key] || 0);
-  const after = Math.max(0, before - qty);
+  const after = before - qty;
   if (isFg) DB.finishedGoods[rid] = after; else DB.inventory[key] = after;
-  if (wh === 'garage') whAddGarage(kind, k, -(before - after));
+  if (wh === 'garage') whAddGarage(kind, k, -qty);
   DB.writeoffs.push({
     id: 'w_' + Date.now(),
     date: woDate,
@@ -8725,12 +8795,11 @@ function renderDeductionRows(deductions) {
   for (const [key, qty] of Object.entries(deductions)) {
     if (!qty) continue;
     const it = invItemInfo(key);
-    const current = DB.inventory[key] || 0;
+    const current = whQty('inv', key, 'main');   // виробництво бере лише з основного складу
     const after = current - qty;
     if (after < -1e-6) shortages.push({ key, name: it.name, unit: it.unit, need: qty, have: current });
-    const fromG = after >= -1e-6 ? Math.max(0, qty - whQty('inv', key, 'main')) : 0;
     rows += `<div class="prod-prev-row${after < -1e-6 ? ' warn' : ''}">
-      <span class="p-name">${escHtml(it.name)}${fromG > 5e-4 ? `<span class="wh-sub">${fmtQty(fromG, it.unit)} ${it.unit} – зі складу гараж</span>` : ''}</span>
+      <span class="p-name">${escHtml(it.name)}</span>
       <span class="p-delta">−${fmtQty(qty, it.unit)} ${it.unit}</span>
       <span class="p-after ${after < -1e-6 ? 'bad' : 'ok'}">${fmtQty(after, it.unit)} ${it.unit}</span>
     </div>`;
@@ -8741,8 +8810,8 @@ function renderDeductionRows(deductions) {
 // Підтвердження при нестачі; повертає true, якщо можна продовжувати
 async function confirmShortages(shortages) {
   if (!shortages.length) return true;
-  const list = shortages.map(s => `• ${s.name}: потрібно ${fmtQty(s.need, s.unit)}, є ${fmtQty(s.have, s.unit)} ${s.unit}`).join('\n');
-  return await uiConfirm(`Недостатньо на складі:\n${list}\n\nВсе одно провести? Залишки цих позицій стануть 0.`);
+  const list = shortages.map(s => `• ${s.name}: потрібно ${fmtQty(s.need, s.unit)}, є ${fmtQty(s.have, s.unit)} ${s.unit} → стане ${fmtQty(s.have - s.need, s.unit)} ${s.unit}`).join('\n');
+  return await uiConfirm(`Недостатньо на основному складі:\n${list}\n\nВсе одно провести? Нестача залишиться на складі як від'ємний залишок.`);
 }
 
 // Списує зі складу і повертає фактично списані кількості (для коректного скасування)
@@ -8750,9 +8819,8 @@ function applyDeductions(deductions) {
   const actual = {};
   for (const [key, qty] of Object.entries(deductions)) {
     const cur = DB.inventory[key] || 0;
-    const take = Math.min(cur, qty);
-    DB.inventory[key] = Math.max(0, cur - qty);
-    if (take > 0) actual[key] = take;
+    DB.inventory[key] = cur - qty;   // нестача лишається мінусом (без обнулення)
+    if (qty > 0) actual[key] = qty;
   }
   return actual;
 }
@@ -8773,7 +8841,7 @@ const AUTO_SEMI_KEYS = new Set(['tob_base_light','tob_base_dark','mix_light','mi
 const isAutoSemi = k => AUTO_SEMI_KEYS.has(k) || k.startsWith('ctk_');
 function resolveDeductions(need, excludeKey) {
   const stock = {};
-  const have = k => (k in stock ? stock[k] : Math.max(0, DB.inventory[k] || 0));
+  const have = k => (k in stock ? stock[k] : Math.max(0, whQty('inv', k, 'main')));   // лише основний склад
   const out = {}, made = {};
   const queue = Object.entries(need);
   let guard = 0;
@@ -8796,7 +8864,7 @@ function resolveDeductions(need, excludeKey) {
 function autoMadeHtml(made) {
   const list = Object.entries(made || {}).filter(([, q]) => q > 1e-6);
   if (!list.length) return '';
-  return `<div class="auto-made"><div class="am-title">Не вистачає на складі – буде автоматично виготовлено за техкартою:</div>
+  return `<div class="auto-made"><div class="am-title">Не вистачає на основному складі – буде виготовлено із сировини за техкартою:</div>
     ${list.map(([k, q]) => `<div class="am-row"><span>${escHtml(invItemInfo(k).name)}</span><b>${kgFmt(q)}</b></div>`).join('')}</div>`;
 }
 
@@ -8844,7 +8912,6 @@ async function confirmProduction() {
   const res = resolveDeductions(calcBatchDeduction(recipe, scale));
   const deductions = res.deductions;
   if (!(await confirmShortages(renderDeductionRows(deductions).shortages))) return;
-  if (!(await whConfirmGarageUse(deductions))) return;
   const actual = applyDeductions(deductions);
   const _dateVal = gn('prodDate')?.value;
   const todayStr = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -8889,10 +8956,10 @@ async function deleteProduction(id) {
   let msg = onAging
     ? `Скасувати виробництво «${name}» ${kgFmt(p.totalKg)}?\nПартія ще на витримці – вона буде видалена, компоненти повернуться на склад.`
     : `Скасувати виробництво «${name}» ${kgFmt(p.totalKg)}?\nКомпоненти повернуться на склад, готова продукція зменшиться.`;
-  if (!onAging && fg < p.totalKg - 0.001) msg += `\n\nУвага: на складі лише ${kgFmt(fg)} цієї продукції (частину вже відвантажено) – залишок стане 0.`;
+  if (!onAging && fg < p.totalKg - 0.001) msg += `\n\nУвага: на складі лише ${kgFmt(fg)} цієї продукції (частину вже відвантажено) – залишок стане ${kgFmt(fg - p.totalKg)}.`;
   if (!await uiConfirm(msg)) return;
   for (const [k, q] of Object.entries(p.deductions || {})) DB.inventory[k] = (DB.inventory[k] || 0) + q;
-  if (!onAging && DB.recipes.some(r => r.id === p.recipeId)) DB.finishedGoods[p.recipeId] = Math.max(0, fg - p.totalKg);
+  if (!onAging && DB.recipes.some(r => r.id === p.recipeId)) DB.finishedGoods[p.recipeId] = Math.round((fg - p.totalKg) * 1e6) / 1e6;
   DB.productions = DB.productions.filter(x => x.id !== id);
   saveDB(); renderProdLog(); renderProdReport(); updateProdPreview(); renderRecipeList();
   showToast('Виробництво скасовано');
@@ -8970,7 +9037,7 @@ function populateSemiSelect() {
   const prev = sel.value;
   sel.innerHTML = getSemiOptions().map(o => {
     const it = invItemInfo(o.key);
-    return `<option value="${escHtml(o.key)}">${escHtml(o.name)} (на складі ${fmtQty(DB.inventory[o.key] || 0, it.unit)} кг)</option>`;
+    return `<option value="${escHtml(o.key)}">${escHtml(o.name)} (на складі ${fmtQty(whQty('inv', o.key, 'main'), it.unit)} кг)</option>`;
   }).join('');
   if (prev && getSemiOptions().some(o => o.key === prev)) sel.value = prev;
 }
@@ -9068,7 +9135,6 @@ async function confirmSemiProduction() {
   const res = resolveDeductions(calcSemiDeduction(key, kg).deductions, key);
   const deductions = res.deductions;
   if (!(await confirmShortages(renderDeductionRows(deductions).shortages))) return;
-  if (!(await whConfirmGarageUse(deductions))) return;
   const actual = applyDeductions(deductions);
   DB.inventory[key] = (DB.inventory[key] || 0) + kg;
   const cpk = getItemCostPerKg(key);
@@ -9092,9 +9158,9 @@ async function deleteSemiProduction(id) {
   if (!sp) return;
   const cur = DB.inventory[sp.key] || 0;
   let msg = `Скасувати виготовлення «${sp.name}» ${kgFmt(sp.outKg)}?\nСировина повернеться на склад, напівфабрикат буде знято.`;
-  if (cur < sp.outKg - 0.0005) msg += `\n\nУвага: на складі лише ${kgFmt(cur)} (частину вже використано) – залишок стане 0.`;
+  if (cur < sp.outKg - 0.0005) msg += `\n\nУвага: на складі лише ${kgFmt(cur)} (частину вже використано) – залишок стане ${kgFmt(cur - sp.outKg)}.`;
   if (!await uiConfirm(msg)) return;
-  DB.inventory[sp.key] = Math.max(0, cur - sp.outKg);
+  DB.inventory[sp.key] = Math.round((cur - sp.outKg) * 1e6) / 1e6;
   for (const [k, q] of Object.entries(sp.deductions || {})) DB.inventory[k] = (DB.inventory[k] || 0) + q;
   DB.semiProductions = DB.semiProductions.filter(x => x.id !== id);
   saveDB(); populateSemiSelect(); updateSemiPreview(); renderSemiLog(); updateProdPreview();
@@ -9285,9 +9351,8 @@ async function confirmOrder() {
   lines.forEach((l, i) => {
     const r = DB.recipes.find(x => x.id === l.rid);
     const cpk = oldCpk[r.id] != null ? oldCpk[r.id] : shipCostPerKg(r);   // при редагуванні собівартість відвантаження не переписується
-    const take = Math.min(l.kg, DB.finishedGoods[r.id] || 0);
-    DB.finishedGoods[r.id] = Math.max(0, (DB.finishedGoods[r.id] || 0) - l.kg);
-    if (wh === 'garage') whAddGarage('fg', r.id, -take);
+    DB.finishedGoods[r.id] = (DB.finishedGoods[r.id] || 0) - l.kg;
+    if (wh === 'garage') whAddGarage('fg', r.id, -l.kg);
     DB.shipments.push({ id: 's_' + ts + '_' + i, date, wh, recipeId: r.id, recipeName: r.name, amountKg: l.kg, pricePerKg: l.price, totalSum: l.kg * l.price, client, costPerKg: cpk, totalCost: cpk * l.kg, orderId: order.id, orderNo: no });
     syncToSheets('Відвантаження',
       ['Дата','Клієнт','Позиція','Кількість (кг)','Ціна/кг','Сума (грн)','Собівартість (грн)'],
@@ -9650,13 +9715,13 @@ async function undoAudit(id) {
   new Set([...Object.keys(before), ...Object.keys(snap)]).forEach(k => {
     const d = (snap[k] || 0) - (before[k] || 0);
     if (Math.abs(d) < 1e-9) return;
-    DB.inventory[k] = Math.max(0, Math.round(((DB.inventory[k] || 0) - d) * 1e6) / 1e6);
+    DB.inventory[k] = Math.round(((DB.inventory[k] || 0) - d) * 1e6) / 1e6;
   });
   if (a.fgBefore && a.fgSnapshot) {
     new Set([...Object.keys(a.fgBefore), ...Object.keys(a.fgSnapshot)]).forEach(rid => {
       const d = (a.fgSnapshot[rid] || 0) - (a.fgBefore[rid] || 0);
       if (Math.abs(d) < 1e-9) return;
-      DB.finishedGoods[rid] = Math.max(0, Math.round(((DB.finishedGoods[rid] || 0) - d) * 1e6) / 1e6);
+      DB.finishedGoods[rid] = Math.round(((DB.finishedGoods[rid] || 0) - d) * 1e6) / 1e6;
     });
   }
   if (a.wh === 'garage' && a.gBefore && a.gAfter) ['inv', 'fg'].forEach(kind => Object.keys(a.gAfter[kind] || {}).forEach(k => {
@@ -9854,7 +9919,7 @@ function setRecipeTargetPrice(id, val) {
 function populateResortSelects() {
   const items = getAllInvItems();
   const opts = items.map(it => {
-    const qty = DB.inventory[it.key] || 0;
+    const qty = whQty('inv', it.key, 'main');
     const qtyStr = it.unit === 'г' ? qty.toFixed(0) : qty.toFixed(3);
     return `<option value="${escHtml(it.key)}">${escHtml(it.name)} (${qtyStr} ${escHtml(it.unit)})</option>`;
   }).join('');
@@ -9878,12 +9943,12 @@ function confirmResort() {
   if (fromKey === toKey) { showToast('Оберіть різні позиції'); return; }
   if (invItemInfo(fromKey).unit !== invItemInfo(toKey).unit) { showToast('Позиції мають різні одиниці виміру (кг / г)'); return; }
   if (!qty || qty <= 0)  { showToast('Вкажіть кількість');     return; }
-  const avail = DB.inventory[fromKey] || 0;
+  const avail = whQty('inv', fromKey, 'main');   // пересорт – на основному складі
   const _u = invItemInfo(fromKey).unit;
-  if (qty > avail + 0.0001) { showToast(`Недостатньо: є ${fmtQty(avail,_u)} ${_u}`); return; }
+  if (qty > avail + 0.0001) { showToast(`Недостатньо на основному складі: є ${fmtQty(avail,_u)} ${_u}`); return; }
   const fromName = fromSel.options[fromSel.selectedIndex]?.text?.replace(/\s*\([^)]*\)$/, '') || fromKey;
   const toName   = toSel.options[toSel.selectedIndex]?.text?.replace(/\s*\([^)]*\)$/, '')   || toKey;
-  DB.inventory[fromKey] = Math.max(0, avail - qty);
+  DB.inventory[fromKey] = (DB.inventory[fromKey] || 0) - qty;
   DB.inventory[toKey]   = (DB.inventory[toKey] || 0) + qty;
   if (!DB.resorting) DB.resorting = [];
   DB.resorting.push({ id: 'rs_' + Date.now(), date: new Date().toISOString(), fromKey, fromName, toKey, toName, qty, note });
@@ -10135,6 +10200,205 @@ new MutationObserver(muts => {
 window.addEventListener('resize', segUpdateAll);
 document.fonts?.ready?.then(segUpdateAll);
 segUpdateAll();
+</script>
+
+<script>
+// ═══ Хрестик очищення в усіх полях пошуку ═══
+const CLR_SEL = '#recipeSearch, .mini-search input, .sx-inp, .ss-search';
+const CLR_SVG = '<svg width="8" height="8" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 2l6 6M8 2l-6 6"/></svg>';
+function clrInit() {
+  document.querySelectorAll(CLR_SEL).forEach(inp => {
+    if (inp.dataset.clr) return;
+    inp.dataset.clr = '1';
+    if (!inp.getAttribute('placeholder')) inp.setAttribute('placeholder', ' ');   // для :placeholder-shown
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'clr-x'; b.title = 'Очистити'; b.setAttribute('aria-label', 'Очистити пошук'); b.innerHTML = CLR_SVG;
+    if (inp.classList.contains('ss-search')) {                 // поле в спадному списку – обгортаємо
+      const w = document.createElement('span'); w.className = 'clr-wrap';
+      inp.parentNode.insertBefore(w, inp); w.appendChild(inp); w.appendChild(b);
+    } else inp.insertAdjacentElement('afterend', b);
+  });
+}
+document.addEventListener('mousedown', e => { if (e.target.closest('.clr-x')) e.preventDefault(); });   // не забирати фокус із поля
+document.addEventListener('click', e => {
+  const b = e.target.closest('.clr-x'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const inp = b.parentElement.querySelector(CLR_SEL); if (!inp) return;
+  inp.value = '';
+  inp.dispatchEvent(new Event('input', { bubbles: true }));
+  inp.focus();
+}, true);
+let _clrRaf = 0;
+new MutationObserver(() => { cancelAnimationFrame(_clrRaf); _clrRaf = requestAnimationFrame(clrInit); }).observe(document.body, { childList: true, subtree: true });
+clrInit();
+</script>
+
+<script>
+// ═══ Календар у стилі iOS для всіх полів дати ═══
+// На iPhone / iPad лишається рідний календар iOS; на комп'ютері та Android – цей.
+(function () {
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIOS) return;
+  const MONTHS = ['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
+  const WD = ['Пн','Вт','Ср','Чт','Пт','Сб','Нд'];
+  const IH = 36;   // висота рядка в барабанах місяць / рік
+  const pad = n => String(n).padStart(2, '0');
+  const iso = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
+  const parse = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? { y: +m[1], m: +m[2] - 1, d: +m[3] } : null; };
+  const todayIso = () => { const t = new Date(); return iso(t.getFullYear(), t.getMonth(), t.getDate()); };
+  const CHEV = d => `<svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  let pop = null, inp = null, vy = 0, vm = 0, mode = 'days', hideT = 0;
+
+  function build() {
+    pop = document.createElement('div');
+    pop.className = 'ioscal'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Вибір дати');
+    pop.innerHTML = `<div class="ic-head">
+        <button type="button" class="ic-title" data-act="mode"><span></span><svg class="ic-chev" width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5l5 5-5 5"/></svg></button>
+        <div class="ic-nav"><button type="button" data-act="prev" aria-label="Попередній місяць">${CHEV('M9 2 2 10l7 8')}</button><button type="button" data-act="next" aria-label="Наступний місяць">${CHEV('M3 2l7 8-7 8')}</button></div>
+      </div>
+      <div class="ic-body">
+        <div class="ic-days"><div class="ic-wd">${WD.map(w => `<span>${w}</span>`).join('')}</div><div class="ic-grid"></div></div>
+        <div class="ic-wheels"><div class="ic-band"></div><div class="ic-wheel" data-w="m"></div><div class="ic-wheel" data-w="y"></div></div>
+      </div>
+      <div class="ic-foot"><button type="button" data-act="clear">Очистити</button><button type="button" data-act="today">Сьогодні</button></div>`;
+    document.body.appendChild(pop);
+    pop.addEventListener('mousedown', e => e.preventDefault());   // фокус лишається в полі дати
+    pop.addEventListener('click', onClick);
+    pop.querySelectorAll('.ic-wheel').forEach(w => w.addEventListener('scroll', () => onWheel(w), { passive: true }));
+  }
+  function setTitle() { pop.querySelector('.ic-title span').textContent = MONTHS[vm] + ' ' + vy; }
+  function renderDays(dir) {
+    const sel = inp && parse(inp.value), selIso = sel && iso(sel.y, sel.m, sel.d), tIso = todayIso();
+    const min = inp?.min || '', max = inp?.max || '';
+    const off = (new Date(vy, vm, 1).getDay() + 6) % 7, n = new Date(vy, vm + 1, 0).getDate();
+    let h = '';
+    for (let i = 0; i < 42; i++) {
+      const d = i - off + 1;
+      if (d < 1 || d > n) { h += '<span></span>'; continue; }
+      const v = iso(vy, vm, d), cls = (v === tIso ? ' today' : '') + (v === selIso ? ' sel' : '');
+      h += `<button type="button" class="${cls.trim()}" data-d="${v}"${(min && v < min) || (max && v > max) ? ' disabled' : ''}>${d}</button>`;
+    }
+    const g = pop.querySelector('.ic-grid');
+    g.innerHTML = h;
+    if (dir) { g.classList.remove('ic-l', 'ic-r'); void g.offsetWidth; g.classList.add(dir < 0 ? 'ic-l' : 'ic-r'); }
+    setTitle();
+  }
+  function wheelLook(w) {
+    const c = w.scrollTop / IH;
+    [...w.children].forEach((el, i) => {
+      const d = Math.min(Math.abs(i - c), 3);
+      el.style.opacity = (1 - d * .28).toFixed(2);
+      el.style.transform = `scale(${(1 - d * .06).toFixed(3)})`;
+    });
+  }
+  function renderWheels() {
+    const mw = pop.querySelector('[data-w="m"]'), yw = pop.querySelector('[data-w="y"]'), ty = new Date().getFullYear();
+    const y0 = Math.min(vy, ty) - 10, y1 = Math.max(vy, ty) + 10;
+    yw.dataset.y0 = y0;
+    mw.innerHTML = MONTHS.map((m, i) => `<div data-i="${i}">${m}</div>`).join('');
+    yw.innerHTML = Array.from({ length: y1 - y0 + 1 }, (_, i) => `<div data-i="${i}">${y0 + i}</div>`).join('');
+    mw.scrollTop = vm * IH; yw.scrollTop = (vy - y0) * IH;
+    wheelLook(mw); wheelLook(yw);
+  }
+  function onWheel(w) {
+    if (!w._raf) w._raf = requestAnimationFrame(() => { w._raf = 0; wheelLook(w); });
+    clearTimeout(w._t);
+    w._t = setTimeout(() => {
+      const i = Math.round(w.scrollTop / IH);
+      if (w.dataset.w === 'm') vm = Math.max(0, Math.min(11, i)); else vy = +w.dataset.y0 + Math.max(0, Math.min(w.children.length - 1, i));
+      setTitle();
+    }, 80);
+  }
+  function setMode(m) {
+    mode = m;
+    pop.classList.toggle('wheels', m === 'wheels');
+    if (m === 'wheels') renderWheels(); else renderDays();
+  }
+  function setVal(v) {
+    if (!inp) return;
+    inp.value = v;
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    inp.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function onClick(e) {
+    const b = e.target.closest('button, [data-i]'); if (!b || !inp) return;
+    const act = b.dataset.act;
+    if (act === 'prev' || act === 'next') {
+      const k = act === 'prev' ? -1 : 1;
+      vm += k; if (vm < 0) { vm = 11; vy--; } if (vm > 11) { vm = 0; vy++; }
+      renderDays(k); return;
+    }
+    if (act === 'mode') { setMode(mode === 'days' ? 'wheels' : 'days'); return; }
+    if (act === 'clear') { setVal(''); close(); return; }
+    if (act === 'today') { setVal(todayIso()); close(); return; }
+    if (b.dataset.d) { setVal(b.dataset.d); renderDays(); setTimeout(close, 170); return; }
+    if (b.dataset.i != null) b.closest('.ic-wheel').scrollTo({ top: +b.dataset.i * IH, behavior: 'smooth' });
+  }
+  function place() {
+    if (!inp) return;
+    if (!inp.isConnected || !inp.getClientRects().length) { close(); return; }
+    // body може мати zoom (масштаб сторінки) – координати перераховуємо в його одиниці
+    const z = parseFloat(getComputedStyle(document.body).zoom) || 1;
+    const r = inp.getBoundingClientRect(), w = pop.offsetWidth * z, h = pop.offsetHeight * z, vw = innerWidth, vh = innerHeight;
+    let top = r.bottom + 6, up = false;
+    if (top + h > vh - 8 && r.top - h - 6 >= 8) { top = r.top - h - 6; up = true; }
+    top = Math.max(8, Math.min(top, vh - h - 8));
+    const left = Math.max(8, Math.min(r.left, vw - w - 8));
+    pop.style.top = top / z + 'px'; pop.style.left = left / z + 'px';
+    pop.style.transformOrigin = `${Math.round(Math.max(24, Math.min(w - 24, r.left + 30 - left)) / z)}px ${up ? '100%' : '0'}`;
+  }
+  function open(el) {
+    if (el.disabled || el.readOnly) return;
+    if (!pop) build();
+    clearTimeout(hideT);
+    inp = el;
+    const s = parse(el.value) || parse(todayIso());
+    vy = s.y; vm = s.m; mode = 'days';
+    pop.classList.remove('wheels', 'out', 'in');
+    renderDays();
+    pop.classList.add('show');
+    place();
+    void pop.offsetWidth; pop.classList.add('in');
+    window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
+  }
+  function close() {
+    if (!pop || !inp) return;
+    inp = null;
+    pop.classList.remove('in'); pop.classList.add('out');
+    window.removeEventListener('scroll', place, true);
+    window.removeEventListener('resize', place);
+    hideT = setTimeout(() => { if (!inp) pop.classList.remove('show', 'out', 'wheels'); }, 170);
+  }
+  window.iosCalClose = close;
+  const dateEl = t => t && t.closest ? t.closest('input[type="date"]') : null;
+  document.addEventListener('mousedown', e => {
+    const el = dateEl(e.target);
+    if (el) {
+      if (el.disabled || el.readOnly) return;
+      e.preventDefault();                       // не відкривати стандартне вікно браузера
+      el.focus({ preventScroll: true });
+      if (inp === el) close(); else open(el);
+      return;
+    }
+    if (inp && pop && !pop.contains(e.target)) close();
+  }, true);
+  document.addEventListener('click', e => { if (dateEl(e.target)) e.preventDefault(); }, true);
+  window.addEventListener('keydown', e => {
+    if (inp && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); return; }
+    if (inp && (e.key === 'Enter' || e.key === 'Tab')) { if (e.key === 'Enter') e.preventDefault(); close(); return; }
+    const el = dateEl(e.target);
+    if (el && (e.key === ' ' || e.key === 'F4' || (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')))) { e.preventDefault(); open(el); }
+  }, true);
+  document.addEventListener('input', e => {   // введення дати з клавіатури – календар переходить на неї
+    if (!inp || e.target !== inp || mode !== 'days') return;
+    const s = parse(inp.value); if (s) { vy = s.y; vm = s.m; }
+    renderDays();
+  });
+  document.addEventListener('focusout', e => {
+    if (inp && e.target === inp) setTimeout(() => { if (inp && document.activeElement !== inp) close(); }, 0);
+  });
+})();
 </script>
 </body>
 </html>
