@@ -1451,6 +1451,21 @@ html:has(.ui-dlg-wrap),html:has(.ui-dlg-wrap) body{overflow:hidden!important;ove
 }
 #prodLog .pl-sum i{font-style:normal;}
 @media (min-width:641px){#prodLog .pl-sum .ls{display:none;}}
+/* Підсумок журналу виробництва: однакові комірки, тож при фільтрі нічого не «стрибає» */
+#prodLog .pl-sum{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px!important;}
+#prodLog .pl-sum .ist{justify-content:center;min-width:0;white-space:nowrap;border:1px solid #E5E5EA;box-sizing:border-box;font-variant-numeric:tabular-nums;}
+#prodLog .pl-sum button.ist{font-family:inherit;line-height:inherit;color:var(--text2);cursor:pointer;margin:0;outline:none;-webkit-appearance:none;appearance:none;
+  transition:background .25s,color .25s,border-color .25s,transform .3s cubic-bezier(.3,1.4,.45,1);}
+#prodLog .pl-sum button.ist:hover{border-color:#C7C7CC;}
+#prodLog .pl-sum button.ist:focus-visible{border-color:#8E8E93;}
+#prodLog .pl-sum button.ist:active{transform:scale(.95);transition-duration:.1s;}
+#prodLog .pl-sum button.ist.on{background:#1D1D1F!important;color:#fff!important;border-color:#1D1D1F;}
+#prodLog .pl-sum button.ist.on b{color:#fff!important;}
+@media (max-width:640px){
+  #prodLog .pl-sum{grid-template-columns:repeat(6,minmax(0,1fr));row-gap:6px!important;}
+  #prodLog .pl-sum .ist{grid-column:span 2;}
+  #prodLog .pl-sum .ist:nth-child(n+4){grid-column:span 3;}
+}
 .aud-actions{display:flex;gap:10px;align-items:stretch;}
 .aud-actions .aud-prev{flex:0 0 auto;border-radius:999px!important;padding:0 20px!important;font-size:14px;}
 .aud-actions .full-action-btn{flex:1 1 auto;margin:0;}
@@ -6827,8 +6842,12 @@ false && (function () {
 })();
 
 // ══ Звіт «Витримка»: увесь тютюн, що зараз витримується ══
+let agingLsFilter = null;
+function setAgingLs(t) { agingLsFilter = agingLsFilter === t ? null : t; switchReport('aging'); }
 function reportAging() {
-  const list = agingBatches().filter(fAging);
+  const all = agingBatches().filter(fAging);
+  const lsOf = t => all.filter(p => shipStrength(p) === t).reduce((a, p) => a + p.totalKg, 0);
+  const list = agingLsFilter ? all.filter(p => shipStrength(p) === agingLsFilter) : all;
   const now = Date.now();
   const total = list.reduce((s, p) => s + p.totalKg, 0);
   const value = list.reduce((s, p) => s + p.totalKg * (p.costPerKg || 0), 0);
@@ -6836,12 +6855,13 @@ function reportAging() {
   list.forEach(p => { (byRec[p.recipeId] = byRec[p.recipeId] || { name: cleanName(p.recipeName), kg: 0, n: 0, next: p.agingUntil }).kg += p.totalKg; byRec[p.recipeId].n++; });
   const recRows = Object.entries(byRec).map(([id, v]) => ({ id, ...v })).sort((a, b) => ABC.compare(a.name, b.name));
   const r = repRange();
-  const done = (DB.productions || []).filter(p => p.agingUntil && p.agingDays > 0 && p.released !== false && inRange(r, p.agingUntil) && fAging(p))
+  const done = (DB.productions || []).filter(p => p.agingUntil && p.agingDays > 0 && p.released !== false && inRange(r, p.agingUntil) && fAging(p) && (!agingLsFilter || shipStrength(p) === agingLsFilter))
     .sort((a, b) => b.agingUntil.localeCompare(a.agingUntil));
   return `
     <div class="rep-note" style="margin:0 0 12px">Стан зараз. Партії автоматично переходять на склад після завершення витримки.</div>
     <div class="rm-sum" style="margin-bottom:16px">
       <div><span>На витримці</span><b class="aging-val">${kgFmt(total)}</b></div>
+      ${[['light', 'Light'], ['strong', 'Strong']].map(([t, l]) => `<div class="rm-tile${agingLsFilter === t ? ' active' : ''}" role="button" tabindex="0" onclick="setAgingLs('${t}')" title="${agingLsFilter === t ? 'Показати всі' : 'Показати лише ' + l}"><span>${l}</span><b>${kgFmt(lsOf(t))}</b></div>`).join('')}
       <div><span>Партій</span><b>${list.length}</b></div>
       <div><span>Собівартість</span><b>${fmtMoney(value)}</b></div>
       <div><span>Найближча готовність</span><b>${list.length ? fmtLeft(new Date(list[0].agingUntil) - now) : '–'}</b></div>
@@ -6866,7 +6886,7 @@ function reportAging() {
       <tr class="tot"><td>Разом</td><td>${list.length}</td><td class="aging-val">${kgFmt(total)}</td><td></td><td></td></tr>
       </tbody></table>
 `
-    : '<div class="log-empty">Зараз на витримці нічого немає</div>'}
+    : `<div class="log-empty">${agingLsFilter ? 'Зараз на витримці немає ' + (agingLsFilter === 'light' ? 'Light' : 'Strong') : 'Зараз на витримці нічого немає'}</div>`}
     <div class="rep-sec-title">Завершили витримку за обраний період</div>
     ${done.length ? `<table class="fin-table"><thead><tr><th style="text-align:left">Продукт</th><th>Кількість</th><th>Виготовлено</th><th>Готово</th><th style="text-align:left">Як</th></tr></thead>
       <tbody>${done.map(p => `<tr><td style="text-align:left">${escHtml(cleanName(p.recipeName))}</td><td>${kgFmt(p.totalKg)}</td><td class="muted">${fmtDT(p.agingStart || p.date)}</td><td>${fmtDT(p.agingUntil)}</td><td class="muted" style="text-align:left">${p.earlyRelease ? 'достроково (план ' + fmtDT(p.plannedUntil) + ')' : 'за терміном'}</td></tr>`).join('')}</tbody></table>`
@@ -8802,6 +8822,9 @@ async function deleteProduction(id) {
   showToast('Виробництво скасовано');
 }
 
+// Фільтр Light / Strong (натискання на плашку; повторне – показати всі)
+let prodLsFilter = null;
+function setProdLs(t) { prodLsFilter = prodLsFilter === t ? null : t; renderProdLog(); }
 function renderProdLog() {
   const el = gn('prodLog');
   if (!el) return;
@@ -8810,14 +8833,18 @@ function renderProdLog() {
   const fromDate = fromVal ? new Date(fromVal + 'T00:00:00') : null;
   const toDate   = toVal   ? new Date(toVal   + 'T23:59:59') : null;
   const inRange  = d => (!fromDate || d >= fromDate) && (!toDate || d <= toDate);
-  const filtered = [...DB.productions].filter(p => inRange(new Date(p.date))).sort((a,b) => b.date.localeCompare(a.date));
-  if (!filtered.length) { el.innerHTML = '<div class="log-empty">Записів немає</div>'; return; }
+  const inPeriod = [...DB.productions].filter(p => inRange(new Date(p.date))).sort((a,b) => b.date.localeCompare(a.date));
+  if (!inPeriod.length) { el.innerHTML = '<div class="log-empty">Записів немає</div>'; return; }
+  const filtered = prodLsFilter ? inPeriod.filter(p => shipStrength(p) === prodLsFilter) : inPeriod;
   // Підсумок за період (раніше – окремий блок «Звіт за період»)
   const st = {}; let tKg = 0, tCost = 0;
   filtered.forEach(p => { const o = st[p.recipeId] ||= { n: p.recipeName, c: 0, kg: 0, cost: 0 }; const c = prodCostOf(p); o.c++; o.kg += p.totalKg; o.cost += c; tKg += p.totalKg; tCost += c; });
   const stl = Object.values(st).sort((a, b) => b.kg - a.kg);
-  const head = `<div class="inv-subtotal pl-sum"><span class="ist">Партій <b>${filtered.length}</b></span><span class="ist"><i class="lf">Вироблено</i><i class="ls">Вироб.</i> <b>${kgFmt(tKg)}</b></span><span class="ist"><i class="lf">Собівартість</i><i class="ls">Собів.</i> <b>${Math.round(tCost).toLocaleString('uk-UA')} грн</b></span></div>`
+  const lsKg = t => inPeriod.filter(p => shipStrength(p) === t).reduce((a, p) => a + (p.totalKg || 0), 0);
+  const lsBtn = (t, l) => `<button type="button" class="ist ist-btn${prodLsFilter === t ? ' on' : ''}" onclick="setProdLs('${t}')" aria-pressed="${prodLsFilter === t}" title="${prodLsFilter === t ? 'Показати всі' : 'Показати лише ' + l}">${l} <b>${kgFmt(lsKg(t))}</b></button>`;
+  const head = `<div class="inv-subtotal pl-sum"><span class="ist">Партій <b>${filtered.length}</b></span><span class="ist"><i class="lf">Вироблено</i><i class="ls">Вироб.</i> <b>${kgFmt(tKg)}</b></span>${lsBtn('light', 'Light')}${lsBtn('strong', 'Strong')}<span class="ist"><i class="lf">Собівартість</i><i class="ls">Собів.</i> <b>${Math.round(tCost).toLocaleString('uk-UA')} грн</b></span></div>`
 ;
+  if (!filtered.length) { el.innerHTML = head + `<div class="log-empty">Партій ${prodLsFilter === 'light' ? 'Light' : 'Strong'} за період немає</div>`; return; }
   el.innerHTML = head + filtered.slice(0, 60).map(p => {
     const date = new Date(p.date).toLocaleDateString('uk-UA',{day:'2-digit',month:'2-digit'});
     const name = p.recipeName.replace(/^(TK|ТК)\s+/i,'');
