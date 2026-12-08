@@ -3724,6 +3724,7 @@ function sanitizeDB(o) {
     t.from = whv(t.from); t.to = t.from === 'garage' ? 'main' : 'garage';
     t.note = String(t.note ?? '');
     t.lines = objs(t.lines).map(l => ({ key: String(l.key ?? ''), name: String(l.name ?? ''), unit: l.unit === 'г' ? 'г' : 'кг', qty: NUM(l.qty) }));
+    if (t.autoMade && typeof t.autoMade === 'object') { const a = {}; Object.keys(t.autoMade).forEach(k => { a[k] = NUM(t.autoMade[k]); }); t.autoMade = a; } else delete t.autoMade;
   });
 }
 
@@ -7772,12 +7773,30 @@ function trItems(from) {
   const out = [];
   const fg = [...DB.recipes].sort((a, b) => a.name.localeCompare(b.name, 'uk'))
     .map(r => ({ key: 'fg_' + r.id, name: ordName(r.name), unit: 'кг', qty: whQty('fg', r.id, from) })).filter(i => i.qty > 5e-4);
-  const inv = getAllInvItems().map(i => ({ ...i, qty: whQty('inv', i.key, from) })).filter(i => i.qty > 5e-4);
+  // З основного складу напівфабрикати (підготовлений тютюн, бази, мікси…) можна переміщати навіть без залишку:
+  // нестача буде виготовлена з сировини за техкартою
+  const inv = getAllInvItems().map(i => ({ ...i, qty: whQty('inv', i.key, from), auto: from === 'main' && isAutoSemi(i.key) }))
+    .filter(i => i.qty > 5e-4 || i.auto);
   return { fg, inv };
+}
+// Скільки напівфабрикатів доведеться виготовити з сировини, щоб провести переміщення
+function trAutoNeed(from, need) {
+  const auto = {};
+  if (from !== 'main') return auto;
+  Object.entries(need).forEach(([key, q]) => {
+    const [kind, k] = whKind(key);
+    if (kind === 'inv' && isAutoSemi(k)) { const short = q - whQty('inv', k, 'main'); if (short > 5e-4) auto[k] = short; }
+  });
+  return auto;
+}
+function trAutoResolve(auto) {
+  const merged = {};
+  Object.entries(auto).forEach(([k, q]) => Object.entries(calcSemiDeduction(k, q).deductions).forEach(([rk, rq]) => { merged[rk] = (merged[rk] || 0) + rq; }));
+  return resolveDeductions(merged);
 }
 function trLineHTML() {
   const { fg, inv } = trItems(trDir());
-  const o = i => `<option value="${escHtml(i.key)}" data-unit="${escHtml(i.unit)}">${escHtml(i.name)} (${fmtQty(i.qty, i.unit)} ${escHtml(i.unit)})</option>`;
+  const o = i => `<option value="${escHtml(i.key)}" data-unit="${escHtml(i.unit)}">${escHtml(i.name)} (${fmtQty(i.qty, i.unit)} ${escHtml(i.unit)}${i.auto && i.qty < 5e-4 ? ' · з сировини' : ''})</option>`;
   const opts = (fg.length ? `<optgroup label="Готова продукція">${fg.map(o).join('')}</optgroup>` : '')
     + (inv.length ? `<optgroup label="Сировина та матеріали">${inv.map(o).join('')}</optgroup>` : '');
   return `<div class="tr-line">
@@ -7823,15 +7842,24 @@ function updateTransferPreview() {
   const lines = readTransferLines();
   lines.forEach(l => { if (l.key && l.qty) need[l.key] = (need[l.key] || 0) + l.qty; });
   let n = 0, kg = 0;
+  const auto = trAutoNeed(from, need);
   lines.forEach(l => {
     const [kind, k] = l.key ? whKind(l.key) : [];
-    l.el.classList.toggle('short', !!(l.key && need[l.key] > whQty(kind, k, from) + 5e-4));
+    l.el.classList.toggle('short', !!(l.key && !auto[k] && need[l.key] > whQty(kind, k, from) + 5e-4));
     if (l.key && l.qty) { n++; kg += l.unit === 'г' ? l.qty / 1000 : l.qty; }
   });
   const pv = gn('trPreview'); if (!pv) return;
-  pv.innerHTML = n ? `<div class="prod-prev"><div class="prod-prev-row"><span class="p-name">${whName(from)} → ${whName(from === 'garage' ? 'main' : 'garage')}</span><span></span><span class="p-delta">${n} поз. · ${kgFmt(kg)}</span></div></div>` : '';
+  let autoHtml = '';
+  if (Object.keys(auto).length) {
+    const res = trAutoResolve(auto);
+    const { rows, shortages } = renderDeductionRows(res.deductions);
+    autoHtml = autoMadeHtml({ ...auto, ...res.made })
+      + `<div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin:8px 0 6px">Буде списано сировини за техкартою</div>${rows}`
+      + (shortages.length ? `<div class="prod-prev-note" style="color:var(--red)">Сировини не вистачає: ${escHtml(shortages.map(x => x.name).join(', '))}</div>` : '');
+  }
+  pv.innerHTML = n ? `<div class="prod-prev"><div class="prod-prev-row"><span class="p-name">${whName(from)} → ${whName(from === 'garage' ? 'main' : 'garage')}</span><span></span><span class="p-delta">${n} поз. · ${kgFmt(kg)}</span></div>${autoHtml}</div>` : '';
 }
-function confirmTransfer() {
+async function confirmTransfer() {
   const from = trDir(), to = from === 'garage' ? 'main' : 'garage';
   const lines = readTransferLines().filter(l => l.key || l.qty);
   if (!lines.length) { showToast('Додайте хоча б одну позицію'); return; }
@@ -7839,25 +7867,45 @@ function confirmTransfer() {
   if (lines.some(l => !(l.qty > 0))) { showToast('Вкажіть кількість у кожному рядку'); return; }
   const need = {};
   lines.forEach(l => need[l.key] = (need[l.key] || 0) + l.qty);
-  const bad = Object.entries(need).find(([key, q]) => { const [kind, k] = whKind(key); return q > whQty(kind, k, from) + 5e-4; });
+  const auto = trAutoNeed(from, need);
+  const bad = Object.entries(need).find(([key, q]) => { const [kind, k] = whKind(key); return !auto[k] && q > whQty(kind, k, from) + 5e-4; });
   if (bad) {
     const [kind, k] = whKind(bad[0]), l = lines.find(x => x.key === bad[0]);
     showToast(`${l.name}: на складі «${whName(from)}» лише ${fmtQty(whQty(kind, k, from), l.unit)} ${l.unit}`); return;
+  }
+  const dv = gn('trDate')?.value;
+  const date = dv ? new Date(dv + 'T12:00:00').toISOString() : new Date().toISOString();
+  // Нестачу напівфабрикатів виготовляємо з сировини за техкартою (на основному складі)
+  if (Object.keys(auto).length) {
+    const res = trAutoResolve(auto);
+    const list = Object.entries(auto).map(([k, q]) => `• ${invItemInfo(k).name}: ${kgFmt(q)}`).join('\n');
+    if (!await uiConfirm(`На основному складі не вистачає:\n${list}\n\nВиготовити цю кількість із сировини за техкартою і провести переміщення?`, { okText: 'Виготовити й перемістити' })) return;
+    if (!(await confirmShortages(renderDeductionRows(res.deductions).shortages))) return;
+    if (!(await whConfirmGarageUse(res.deductions))) return;
+    if (!DB.semiProductions) DB.semiProductions = [];
+    Object.entries(auto).forEach(([k, q], i) => {
+      const r = resolveDeductions(calcSemiDeduction(k, q).deductions, k);
+      const actual = applyDeductions(r.deductions);
+      DB.inventory[k] = (DB.inventory[k] || 0) + q;
+      const cpk = getItemCostPerKg(k);
+      DB.semiProductions.push({ id: 'sp_' + Date.now() + '_' + i, date, key: k, name: invItemInfo(k).name, outKg: q, deductions: actual, costPerKg: cpk, totalCost: cpk * q,
+        note: 'Автоматично для переміщення на «' + whName(to) + '»', autoMade: r.made });
+    });
   }
   Object.entries(need).forEach(([key, q]) => {
     const [kind, k] = whKind(key);
     q = Math.min(q, whQty(kind, k, from));
     whAddGarage(kind, k, to === 'garage' ? q : -q);
   });
-  const dv = gn('trDate')?.value;
   DB.transfers.push({
-    id: 'tr_' + Date.now(), date: dv ? new Date(dv + 'T12:00:00').toISOString() : new Date().toISOString(),
+    id: 'tr_' + Date.now(), date,
     from, to, note: (gn('trNote')?.value || '').trim(),
-    lines: lines.map(l => ({ key: l.key, name: l.name, unit: l.unit, qty: l.qty }))
+    lines: lines.map(l => ({ key: l.key, name: l.name.replace(/\s*·\s*з сировини$/, ''), unit: l.unit, qty: l.qty })),
+    autoMade: Object.keys(auto).length ? auto : undefined
   });
   saveDB();
-  resetTransferForm(); renderTransferLog(); renderInventory();
-  showToast(`Переміщено на «${whName(to)}» ✓`);
+  resetTransferForm(); renderTransferLog(); renderInventory(); renderSemiLog?.();
+  showToast(`Переміщено на «${whName(to)}» ✓` + (Object.keys(auto).length ? ' · виготовлено з сировини' : ''));
 }
 function renderTransferLog() {
   const el = gn('transferLog'); if (!el) return;
@@ -7869,7 +7917,8 @@ function renderTransferLog() {
     return `<div class="log-entry ord-entry">
       <div class="log-date">${dd(t.date)}</div>
       <div class="log-rname"><b class="ord-no">${whName(t.from)} → ${whName(t.to)}</b>${t.note ? ' <span class="muted">· ' + escHtml(t.note) + '</span>' : ''}
-        <div class="ord-sub">${t.lines.map(l => `<div><span>${escHtml(l.name)}</span><span>${fmtQty(l.qty, l.unit)} ${escHtml(l.unit)}</span></div>`).join('')}</div></div>
+        <div class="ord-sub">${t.lines.map(l => `<div><span>${escHtml(l.name)}</span><span>${fmtQty(l.qty, l.unit)} ${escHtml(l.unit)}</span></div>`).join('')}</div>
+        ${t.autoMade ? `<div class="log-note">Виготовлено з сировини за техкартою: ${escHtml(Object.entries(t.autoMade).map(([k, q]) => invItemInfo(k).name + ' ' + kgFmt(+q)).join(', '))}</div>` : ''}</div>
       <div class="log-right"><span class="log-amt">${kgFmt(kg)}</span><button class="log-del" onclick="deleteTransfer('${t.id}')" title="Скасувати переміщення">×</button></div>
     </div>`;
   }).join('');
