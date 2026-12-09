@@ -1914,6 +1914,12 @@ input:not(:placeholder-shown) ~ .clr-x{display:inline-flex;}
 #ssPop.rp-mode .clr-wrap{display:none!important;}
 .ss-search[style*="none"] ~ .clr-x{display:none!important;}
 #recipeSearch::-webkit-search-cancel-button{-webkit-appearance:none;display:none;}
+/* пошук позиції у звітах (телефон): хрестик у розгорнутому полі */
+#repPosPick .clr-x{display:none!important;}
+@media (max-width:640px){
+  #repPosPick .ss.open .rp-q{padding-right:36px;}
+  #repPosPick .ss.open .rp-q:not(:placeholder-shown) ~ .clr-x{display:inline-flex!important;position:absolute;right:9px;top:50%;margin:-9px 0 0;z-index:3;}
+}
 @media (max-width:640px){#hdrRecipeActions .rec-search .mini-search input{order:1;}#hdrRecipeActions .rec-search .mini-search .clr-x{order:2;margin:0 12px 0 6px;}#hdrRecipeActions .rec-search:not(.open) .clr-x{display:none!important;}}
 
 /* ═══ Календар у стилі iOS (замість стандартного вікна браузера) ═══ */
@@ -6008,6 +6014,7 @@ function ssPopEl() {
   pop.tabIndex = -1;
   pop.innerHTML = '<input class="ss-search" placeholder="" autocomplete="off"><div class="ss-list"></div>';
   document.body.appendChild(pop);
+  if (typeof clrInit === 'function') clrInit();
   pop.querySelector('.ss-search').addEventListener('input', () => { if (ssState) { ssState.hi = -1; ssRender(); } });
   pop.addEventListener('keydown', ssKey);
   return pop;
@@ -6682,11 +6689,27 @@ const focusRid = () => repFocus.startsWith('fg_') ? repFocus.slice(3) : null;
 const fShip = s => !repFocus || s.recipeId === focusRid();
 const fItem = key => !repFocus || key === repFocus;
 const fAging = p => !repFocus || p.recipeId === focusRid();
+let _repListY = null;   // де був список «Рух позицій», щоб повернутися на те саме місце
 function setRepFocus(key) {
+  const prev = repFocus;
   repFocus = key && key !== '__all__' ? key : '';
   movesKey = repFocus || '__all__';
   if (repFocus && currentReport === 'opex') currentReport = 'moves';
+  if (!prev && repFocus && currentReport === 'moves') _repListY = window.scrollY;
   renderReports();
+  if (repFocus && repFocus !== prev) repScrollToBody();
+  else if (!repFocus && prev && currentReport === 'moves' && _repListY != null) {
+    window.scrollTo(0, _repListY); _repListY = null; pageIn(gn('repBody'));
+  }
+}
+// Після вибору позиції показуємо її інформацію одразу – без гортання вгору по порожній сторінці
+function repScrollToBody() {
+  const body = gn('repBody'); if (!body) return;
+  const hdr = document.querySelector('.app-header');
+  const off = (hdr ? Math.max(0, hdr.getBoundingClientRect().bottom) : 0) + 10;
+  const top = body.getBoundingClientRect().top;
+  if (top < off || top > innerHeight * 0.5) window.scrollTo(0, Math.max(0, window.scrollY + top - off));
+  pageIn(body);
 }
 function focusNote() {
   if (!repFocus) return '';
@@ -10212,7 +10235,7 @@ segUpdateAll();
 
 <script>
 // ═══ Хрестик очищення в усіх полях пошуку ═══
-const CLR_SEL = '#recipeSearch, .mini-search input, .sx-inp, .ss-search';
+const CLR_SEL = '#recipeSearch, .mini-search input, .sx-inp, .ss-search, .rp-q';
 const CLR_SVG = '<svg width="8" height="8" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 2l6 6M8 2l-6 6"/></svg>';
 function clrInit() {
   document.querySelectorAll(CLR_SEL).forEach(inp => {
@@ -10222,8 +10245,10 @@ function clrInit() {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'clr-x'; b.title = 'Очистити'; b.setAttribute('aria-label', 'Очистити пошук'); b.innerHTML = CLR_SVG;
     if (inp.classList.contains('ss-search')) {                 // поле в спадному списку – обгортаємо
+      const had = document.activeElement === inp;              // перенесення в DOM знімає фокус – повертаємо його
       const w = document.createElement('span'); w.className = 'clr-wrap';
       inp.parentNode.insertBefore(w, inp); w.appendChild(inp); w.appendChild(b);
+      if (had) inp.focus({ preventScroll: true });
     } else inp.insertAdjacentElement('afterend', b);
   });
 }
