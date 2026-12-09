@@ -998,6 +998,10 @@ html.locked #lockScreen{display:flex;position:fixed;inset:0;z-index:5000;align-i
 .opex-cat i{width:8px;height:8px;border-radius:50%;}
 .opex-cat:hover{color:var(--text1);border-color:var(--text3);}
 .opex-cat.active{border-color:var(--text1);color:var(--text1);font-weight:500;}
+.opex-cat-add{border-style:dashed;color:var(--text2);}
+.opex-cat-add:hover{border-style:solid;}
+.opex-cat-del{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin:0 -5px 0 1px;border-radius:50%;font-size:13px;line-height:1;color:var(--text3);background:rgba(118,118,128,.12);transition:background .15s,color .15s;}
+.opex-cat-del:hover{background:rgba(255,59,48,.14);color:#FF3B30;}
 .opex-form-row{display:grid;grid-template-columns:1fr 130px 150px auto;gap:8px;}
 @media(max-width:700px){.opex-form-row{grid-template-columns:1fr 1fr;}}
 .opex-total{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;font-size:13px;color:var(--text2);}
@@ -3739,7 +3743,7 @@ const DEFAULT_RECIPES = [];   // асортимент наповнюється �
 const DB_KEY = 'zmist_toolkit_v4';
 let DB = { prices: {}, recipes: [], techCards: {}, customTK: [], inventory: {}, finishedGoods: {}, productions: [], shipments: [], auditLog: [], writeoffs: [], receipts: [], invMin: {}, resorting: [], deletedRecipes: [], extraExpenses: [] };
 
-const DB_ARRAY_KEYS  = ['customItems','customTK','productions','shipments','auditLog','writeoffs','receipts','resorting','deletedRecipes','extraExpenses','opexLog','semiProductions','orders','transfers'];
+const DB_ARRAY_KEYS  = ['customItems','customTK','productions','shipments','auditLog','writeoffs','receipts','resorting','deletedRecipes','extraExpenses','opexLog','opexCats','semiProductions','orders','transfers'];
 const DB_OBJECT_KEYS = ['inventory','finishedGoods','invMin','fgCost','finSettings','whStock'];
 
 // Приводить будь-які дані (localStorage, імпорт, файл) до повної структури DB
@@ -3796,6 +3800,7 @@ function sanitizeDB(o) {
   L('writeoffs', ['id'], ['qty', 'costPerKg', 'before', 'after']);
   L('receipts', ['id'], ['qty', 'price']);
   L('opexLog', ['id', 'category'], ['amount']);
+  o.opexCats = objs(o.opexCats).map(c => ({ id: SAFE_ID(c.id), label: opexCatLabel(c.label), color: /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#A1A1AA' })).filter(c => c.id && c.label);
   L('semiProductions', ['id'], ['outKg', 'costPerKg', 'totalCost']);
   L('auditLog', ['id'], []);
   const numMap = m => { const r = {}; if (m && typeof m === 'object') Object.keys(m).forEach(k => { r[k] = NUM(m[k]); }); return r; };
@@ -6266,15 +6271,54 @@ const OPEX_CATS = [
   { id: 'taxes',     label: 'Податки',    color: '#DC2626' },
   { id: 'other',     label: 'Інші',       color: '#71717A' },
 ];
-const opexCat = id => OPEX_CATS.find(c => c.id === id) || OPEX_CATS[OPEX_CATS.length - 1];
+// Власні категорії користувача зберігаються в DB.opexCats і стоять перед «Інші»
+const OPEX_PALETTE = ['#16A34A', '#CA8A04', '#9333EA', '#E11D48', '#0891B2', '#65A30D', '#EA580C', '#4F46E5', '#BE185D', '#047857', '#B45309', '#0284C7'];
+const opexCatLabel = v => String(v ?? '').replace(/[<>"'`&]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+function allOpexCats() {
+  const custom = (DB.opexCats || []).filter(c => c && c.id && c.label && !OPEX_CATS.some(b => b.id === c.id));
+  return [...OPEX_CATS.slice(0, -1), ...custom, OPEX_CATS[OPEX_CATS.length - 1]];
+}
+const opexCat = id => allOpexCats().find(c => c.id === id) || OPEX_CATS[OPEX_CATS.length - 1];
+const isCustomOpexCat = id => (DB.opexCats || []).some(c => c.id === id);
 
 function renderOpexCats() {
   const el = gn('opexCats');
   if (!el) return;
   const cur = gn('opexCat').value;
-  el.innerHTML = OPEX_CATS.map(c =>
-    `<button type="button" class="opex-cat${c.id === cur ? ' active' : ''}" onclick="selectOpexCat('${c.id}')"><i style="background:${c.color}"></i>${c.label}</button>`
-  ).join('');
+  el.innerHTML = allOpexCats().map(c => {
+    const own = isCustomOpexCat(c.id);
+    return `<button type="button" class="opex-cat${c.id === cur ? ' active' : ''}${own ? ' own' : ''}" onclick="selectOpexCat('${c.id}')"><i style="background:${c.color}"></i>${escHtml(c.label)}${own ? `<span class="opex-cat-del" role="button" title="Видалити категорію" onclick="event.stopPropagation(); deleteOpexCat('${c.id}')">×</span>` : ''}</button>`;
+  }).join('') + `<button type="button" class="opex-cat opex-cat-add" onclick="addOpexCat()">+ Категорія</button>`;
+}
+async function addOpexCat() {
+  const raw = await uiDialog({ msg: 'Назва нової категорії витрат:', input: true, okText: 'Додати' });
+  const name = opexCatLabel(raw);
+  if (!name) return;
+  if (allOpexCats().some(c => c.label.toLowerCase() === name.toLowerCase())) { showToast('Така категорія вже є'); return; }
+  if (!DB.opexCats) DB.opexCats = [];
+  const used = new Set(allOpexCats().map(c => c.color));
+  const color = OPEX_PALETTE.find(c => !used.has(c)) || OPEX_PALETTE[DB.opexCats.length % OPEX_PALETTE.length];
+  const id = 'oc_' + Date.now().toString(36);
+  DB.opexCats.push({ id, label: name, color });
+  saveDB();
+  gn('opexCat').value = id;
+  renderOpexCats();
+  gn('opexAmount')?.focus();
+  showToast(`Категорію «${name}» додано ✓`);
+}
+async function deleteOpexCat(id) {
+  const c = (DB.opexCats || []).find(x => x.id === id);
+  if (!c) return;
+  const n = (DB.opexLog || []).filter(e => e.category === id).length;
+  const msg = `Видалити категорію «${c.label}»?` + (n ? `\n\nВитрати з неї (${n}) перейдуть до категорії «Інші».` : '');
+  if (!await uiConfirm(msg, { okText: 'Видалити', danger: true })) return;
+  (DB.opexLog || []).forEach(e => { if (e.category === id) e.category = 'other'; });
+  DB.opexCats = DB.opexCats.filter(x => x.id !== id);
+  if (gn('opexCat').value === id) gn('opexCat').value = 'other';
+  saveDB();
+  renderOpexCats();
+  renderReports();
+  showToast('Категорію видалено');
 }
 function selectOpexCat(id) { gn('opexCat').value = id; renderOpexCats(); gn('opexAmount')?.focus(); }
 
@@ -6326,7 +6370,7 @@ function renderOpexLog() {
   const total = list.reduce((s,e) => s + e.amount, 0);
   const byCat = {};
   list.forEach(e => { byCat[e.category] = (byCat[e.category] || 0) + e.amount; });
-  const cats = OPEX_CATS.filter(c => byCat[c.id]).concat(Object.keys(byCat).filter(k => !OPEX_CATS.some(c => c.id === k)).map(k => ({ id:k, label:k, color:'#A1A1AA' })));
+  const cats = allOpexCats().filter(c => byCat[c.id]).concat(Object.keys(byCat).filter(k => !allOpexCats().some(c => c.id === k)).map(k => ({ id:k, label:k, color:'#A1A1AA' })));
   if (sumEl) sumEl.innerHTML = `
     <div class="opex-total"><span>Разом за період</span><b>${fmtMoney(total)}</b></div>
     <div class="opex-bar">${cats.map(c => `<i style="width:${byCat[c.id]/total*100}%;background:${c.color}" title="${escHtml(c.label)}"></i>`).join('')}</div>
@@ -6335,7 +6379,7 @@ function renderOpexLog() {
     const c = opexCat(e.category);
     return `<div class="opex-item">
       <i style="background:${c.color}"></i>
-      <div><div class="opex-name">${escHtml(e.name)}</div><div class="opex-meta">${c.label} · ${new Date(e.date + 'T12:00:00').toLocaleDateString('uk-UA',{day:'2-digit',month:'2-digit',year:'numeric'})}</div></div>
+      <div><div class="opex-name">${escHtml(e.name)}</div><div class="opex-meta">${escHtml(c.label)} · ${new Date(e.date + 'T12:00:00').toLocaleDateString('uk-UA',{day:'2-digit',month:'2-digit',year:'numeric'})}</div></div>
       <div class="opex-amt">${fmtMoney(e.amount)}</div>
       <button class="log-del" onclick="removeOpex('${e.id}')" title="Видалити">×</button>
     </div>`;
@@ -6449,9 +6493,9 @@ function reportPnL() {
     const v = val != null ? val : p[k];
     return `<tr class="${cls || ''}"><td>${label}</td><td>${fmtMoney(v)}</td>${pp ? `<td class="muted">${fmtMoney(val != null ? null : pv(k))}</td>` + deltaCell(v, pv(k), inverse) : ''}<td class="muted">${share(v)}</td></tr>`;
   };
-  const opexRows = OPEX_CATS.filter(c => p.opexByCat[c.id] || (pp && pp.opexByCat[c.id])).map(c => {
+  const opexRows = allOpexCats().filter(c => p.opexByCat[c.id] || (pp && pp.opexByCat[c.id])).map(c => {
     const v = p.opexByCat[c.id] || 0, prv = pp ? (pp.opexByCat[c.id] || 0) : null;
-    return `<tr class="sub"><td><i class="dot" style="background:${c.color}"></i>${c.label}</td><td>${fmtMoney(v)}</td>${pp ? `<td class="muted">${fmtMoney(prv)}</td>` + deltaCell(v, prv, true) : ''}<td class="muted">${share(v)}</td></tr>`;
+    return `<tr class="sub"><td><i class="dot" style="background:${c.color}"></i>${escHtml(c.label)}</td><td>${fmtMoney(v)}</td>${pp ? `<td class="muted">${fmtMoney(prv)}</td>` + deltaCell(v, prv, true) : ''}<td class="muted">${share(v)}</td></tr>`;
   }).join('');
   const avgPrice = p.kg > 0 ? p.revenue / p.kg : 0, avgCost = p.kg > 0 ? p.cogs / p.kg : 0;
   // Розгорнута інформація: окремі витрати та списання за період
