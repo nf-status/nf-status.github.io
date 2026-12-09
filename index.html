@@ -1927,32 +1927,32 @@ input:not(:placeholder-shown) ~ .clr-x{display:inline-flex;}
 @media (max-width:640px){#hdrRecipeActions .rec-search .mini-search input{order:1;}#hdrRecipeActions .rec-search .mini-search .clr-x{order:2;margin:0 12px 0 6px;}#hdrRecipeActions .rec-search:not(.open) .clr-x{display:none!important;}}
 
 /* ═══ Календар у стилі iOS (замість стандартного вікна браузера) ═══ */
-.ioscal{position:fixed;z-index:7000;display:none;width:316px;box-sizing:border-box;padding:12px 10px 6px;border-radius:18px;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);box-shadow:0 18px 50px rgba(0,0,0,.18),0 2px 10px rgba(0,0,0,.06),0 0 0 .5px rgba(0,0,0,.1);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;color:#000;-webkit-user-select:none;user-select:none;opacity:0;transform:scale(.9);-webkit-tap-highlight-color:transparent;}
+.ioscal{position:fixed;z-index:7000;display:none;width:272px;box-sizing:border-box;padding:10px 8px 5px;border-radius:16px;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);box-shadow:0 18px 50px rgba(0,0,0,.18),0 2px 10px rgba(0,0,0,.06),0 0 0 .5px rgba(0,0,0,.1);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;color:#000;-webkit-user-select:none;user-select:none;opacity:0;transform:scale(.9);-webkit-tap-highlight-color:transparent;}
 .ioscal.show{display:block;}
 .ioscal.in{opacity:1;transform:none;transition:opacity .18s ease,transform .42s cubic-bezier(.32,.72,0,1);}
 .ioscal.out{opacity:0;transform:scale(.96);transition:opacity .15s ease,transform .15s ease;}
 .ioscal button{font-family:inherit;-webkit-tap-highlight-color:transparent;}
-.ic-head{display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 2px 0 8px;margin-bottom:4px;}
-.ic-title{display:inline-flex;align-items:center;gap:7px;border:0;background:none;padding:4px 0;font-size:17px;font-weight:600;letter-spacing:-.3px;color:#000;cursor:pointer;transition:color .2s;}
+.ic-head{display:flex;align-items:center;justify-content:space-between;height:32px;padding:0 0 0 7px;margin-bottom:2px;}
+.ic-title{display:inline-flex;align-items:center;gap:7px;border:0;background:none;padding:4px 0;font-size:15px;font-weight:600;letter-spacing:-.25px;color:#000;cursor:pointer;transition:color .2s;}
 .ic-title:active{opacity:.5;}
 .ic-chev{color:#007AFF;transition:transform .35s cubic-bezier(.32,.72,0,1);}
 .ioscal.wheels .ic-title{color:#007AFF;}
 .ioscal.wheels .ic-chev{transform:rotate(90deg);}
 .ic-nav{display:flex;gap:2px;transition:opacity .2s;}
 .ioscal.wheels .ic-nav{opacity:0;pointer-events:none;}
-.ic-nav button{width:40px;height:36px;border:0;background:none;border-radius:10px;color:#007AFF;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:background .15s,opacity .15s;}
+.ic-nav button{width:34px;height:32px;border:0;background:none;border-radius:10px;color:#007AFF;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:background .15s,opacity .15s;}
 .ic-nav button:hover{background:rgba(0,122,255,.08);}
 .ic-nav button:active{opacity:.35;}
-.ic-body{position:relative;height:266px;}
+.ic-body{position:relative;height:226px;}
 .ic-days,.ic-wheels{position:absolute;inset:0;transition:opacity .22s ease,transform .35s cubic-bezier(.32,.72,0,1);}
 .ic-wheels{display:flex;opacity:0;pointer-events:none;transform:scale(.97);}
 .ioscal.wheels .ic-wheels{opacity:1;pointer-events:auto;transform:none;}
 .ioscal.wheels .ic-days{opacity:0;pointer-events:none;transform:scale(.97);}
-.ic-wd{display:grid;grid-template-columns:repeat(7,1fr);height:24px;align-items:center;}
-.ic-wd span{text-align:center;font-size:12.5px;font-weight:600;letter-spacing:.2px;color:rgba(60,60,67,.32);text-transform:uppercase;}
-.ic-grid{display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:40px;}
-.ic-grid button{position:relative;isolation:isolate;border:0;background:none;padding:0;font-size:19px;font-weight:400;color:#000;cursor:pointer;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;transition:color .2s;}
-.ic-grid button::before{content:'';position:absolute;z-index:-1;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:rgba(118,118,128,.12);opacity:0;transform:scale(.55);transition:transform .32s cubic-bezier(.32,.72,0,1),opacity .2s,background .2s;}
+.ic-wd{display:grid;grid-template-columns:repeat(7,1fr);height:22px;align-items:center;}
+.ic-wd span{text-align:center;font-size:11px;font-weight:600;letter-spacing:.2px;color:rgba(60,60,67,.32);text-transform:uppercase;}
+.ic-grid{display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:34px;}
+.ic-grid button{position:relative;isolation:isolate;border:0;background:none;padding:0;font-size:16px;font-weight:400;color:#000;cursor:pointer;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;transition:color .2s;}
+.ic-grid button::before{content:'';position:absolute;z-index:-1;left:50%;top:50%;width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:50%;background:rgba(118,118,128,.12);opacity:0;transform:scale(.55);transition:transform .32s cubic-bezier(.32,.72,0,1),opacity .2s,background .2s;}
 .ic-grid button:hover::before{opacity:1;transform:none;}
 .ic-grid button:active::before{transform:scale(.88);}
 .ic-grid button.today{color:#007AFF;font-weight:600;}
@@ -1966,14 +1966,14 @@ input:not(:placeholder-shown) ~ .clr-x{display:inline-flex;}
 .ic-grid.ic-r{animation:icSlideR .34s cubic-bezier(.32,.72,0,1);}
 @keyframes icSlideL{from{opacity:0;transform:translateX(-22px);}}
 @keyframes icSlideR{from{opacity:0;transform:translateX(22px);}}
-.ic-band{position:absolute;left:4px;right:4px;top:50%;height:36px;margin-top:-18px;border-radius:9px;background:rgba(118,118,128,.12);pointer-events:none;}
-.ic-wheel{position:relative;height:100%;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;padding:115px 0;box-sizing:border-box;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);}
+.ic-band{position:absolute;left:4px;right:4px;top:50%;height:32px;margin-top:-16px;border-radius:8px;background:rgba(118,118,128,.12);pointer-events:none;}
+.ic-wheel{position:relative;height:100%;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;padding:97px 0;box-sizing:border-box;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);}
 .ic-wheel::-webkit-scrollbar{display:none;}
 .ic-wheel[data-w="m"]{flex:1.35 1 0;}
 .ic-wheel[data-w="y"]{flex:1 1 0;}
-.ic-wheel>div{height:36px;line-height:36px;text-align:center;font-size:20px;letter-spacing:-.3px;scroll-snap-align:center;cursor:pointer;font-variant-numeric:tabular-nums;will-change:transform,opacity;}
+.ic-wheel>div{height:32px;line-height:32px;text-align:center;font-size:17px;letter-spacing:-.3px;scroll-snap-align:center;cursor:pointer;font-variant-numeric:tabular-nums;will-change:transform,opacity;}
 .ic-foot{display:flex;justify-content:space-between;align-items:center;margin-top:2px;padding:2px 0 0;}
-.ic-foot button{border:0;background:none;font-size:15px;color:#007AFF;padding:8px 10px;cursor:pointer;border-radius:10px;transition:background .15s,opacity .15s;}
+.ic-foot button{border:0;background:none;font-size:14px;color:#007AFF;padding:6px 9px;cursor:pointer;border-radius:10px;transition:background .15s,opacity .15s;}
 .ic-foot button:hover{background:rgba(0,122,255,.08);}
 .ic-foot button:active{opacity:.35;}
 </style>
@@ -10318,12 +10318,12 @@ clrInit();
   if (isIOS) return;
   const MONTHS = ['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
   const WD = ['Пн','Вт','Ср','Чт','Пт','Сб','Нд'];
-  const IH = 36;   // висота рядка в барабанах місяць / рік
+  const IH = 32;   // висота рядка в барабанах місяць / рік
   const pad = n => String(n).padStart(2, '0');
   const iso = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
   const parse = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? { y: +m[1], m: +m[2] - 1, d: +m[3] } : null; };
   const todayIso = () => { const t = new Date(); return iso(t.getFullYear(), t.getMonth(), t.getDate()); };
-  const CHEV = d => `<svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  const CHEV = d => `<svg width="10" height="17" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
   let pop = null, inp = null, vy = 0, vm = 0, mode = 'days', hideT = 0;
 
   function build() {
