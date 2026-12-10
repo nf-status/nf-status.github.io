@@ -855,6 +855,7 @@ tr.pnl-det{display:none;}
 tr.pnl-det.open{display:table-row;}
 tr.pnl-det td{font-size:12.5px;background:var(--surface2,#fafaf9);}
 tr.pnl-det td:first-child{padding-left:28px!important;}
+tr.pnl-det.pnl-cat td{font-weight:500;color:var(--text1);}
 .pd-date{color:var(--text3);margin-right:10px;font-variant-numeric:tabular-nums;}
 tr.sg-head:hover td{background:var(--surface2);}
 .sg-arrow{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;margin-right:4px;vertical-align:-2px;color:var(--text3);}
@@ -6536,7 +6537,7 @@ function reportPnL() {
   };
   const opexRows = allOpexCats().filter(c => p.opexByCat[c.id] || (pp && pp.opexByCat[c.id])).map(c => {
     const v = p.opexByCat[c.id] || 0, prv = pp ? (pp.opexByCat[c.id] || 0) : null;
-    return `<tr class="sub"><td><i class="dot" style="background:${c.color}"></i>${escHtml(c.label)}</td><td>${fmtMoney(v)}</td>${pp ? `<td class="muted">${fmtMoney(prv)}</td>` + deltaCell(v, prv, true) : ''}<td class="muted">${share(v)}</td></tr>`;
+    return `<tr class="sub pnl-det pnl-cat" data-pd="opex"><td><i class="dot" style="background:${c.color}"></i>${escHtml(c.label)}</td><td>${fmtMoney(v)}</td>${pp ? `<td class="muted">${fmtMoney(prv)}</td>` + deltaCell(v, prv, true) : ''}<td class="muted">${share(v)}</td></tr>`;
   }).join('');
   const avgPrice = p.kg > 0 ? p.revenue / p.kg : 0, avgCost = p.kg > 0 ? p.cogs / p.kg : 0;
   // Розгорнута інформація: окремі витрати та списання за період
