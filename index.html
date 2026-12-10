@@ -1884,7 +1884,7 @@ html body .has-ind.has-ind > button:active{transform:scale(.93);transition-durat
 @media (max-width:640px){#receiptPrice::placeholder{font-size:13px;}}
 @media (pointer:fine){#receiptPriceDiff{right:34px;}}
 #receiptPriceDiff.up{color:#D70015!important;}
-#receiptPriceDiff.down{color:#248A3D!important;}
+#receiptPriceDiff.down,#receiptPriceDiff.free{color:#248A3D!important;}
 .rp-diff.same{color:var(--text3);font-weight:500;}
 
 /* «Завершили витримку»: однакові проміжки між колонками */
@@ -5358,7 +5358,7 @@ async function exportJournalPDF(kind) {
   } else if (kind === 'rec') {
     const l = (DB.receipts || []).filter(x => inR(x.date)).sort(byDate);
     head = `<th style="text-align:left;width:90px">Дата</th><th ${L}>Позиція</th><th>Кількість</th><th>Ціна</th><th>Сума</th>`;
-    rows = l.map(x => `<td ${L}>${dd(x.date)}</td><td ${L}>${escHtml(x.itemName)}</td><td>${(+x.qty).toLocaleString('uk-UA')} ${x.unit || ''}</td><td>${x.price ? x.price.toLocaleString('uk-UA') + ' грн' : '–'}</td><td>${x.price ? m(x.price * (x.unit === 'г' ? x.qty / 1000 : x.qty)) : '–'}</td>`);
+    rows = l.map(x => `<td ${L}>${dd(x.date)}</td><td ${L}>${escHtml(x.itemName)}</td><td>${(+x.qty).toLocaleString('uk-UA')} ${x.unit || ''}</td><td>${x.price ? x.price.toLocaleString('uk-UA') + ' грн' : x.price === 0 ? 'без оплати' : '–'}</td><td>${x.price ? m(x.price * (x.unit === 'г' ? x.qty / 1000 : x.qty)) : x.price === 0 ? m(0) : '–'}</td>`);
     total = `<td ${L}><b>Всього</b></td><td ${L}>${l.length} зап.</td><td></td><td></td><td><b>${m(l.reduce((a, x) => a + (x.price ? x.price * (x.unit === 'г' ? x.qty / 1000 : x.qty) : 0), 0))}</b></td>`;
   } else if (kind === 'wo') {
     const l = (DB.writeoffs || []).filter(x => inR(x.date)).sort(byDate);
@@ -6835,7 +6835,7 @@ function itemMovements(key) {
     (DB.writeoffs || []).filter(w => w.key === 'fg_' + rid).forEach(w => push(w.date, 'Списання', w.reason || '', -w.qty));
     var current = DB.finishedGoods[rid] || 0;
   } else {
-    (DB.receipts || []).filter(r => r.key === key).forEach(r => push(r.date, 'Прихід', r.price ? `${r.price.toLocaleString('uk-UA')} грн/кг` : '', +r.qty));
+    (DB.receipts || []).filter(r => r.key === key).forEach(r => push(r.date, 'Прихід', r.price ? `${r.price.toLocaleString('uk-UA')} грн/кг` : r.price === 0 ? 'без оплати' : '', +r.qty));
     (DB.writeoffs || []).filter(w => w.key === key).forEach(w => push(w.date, 'Списання', w.reason, -((w.before != null && w.after != null) ? w.before - w.after : w.qty)));
     DB.productions.forEach(p => { const q = p.deductions?.[key]; if (q) push(p.date, 'Виробництво', cleanName(p.recipeName), -q); });
     (DB.semiProductions || []).forEach(sp => {
@@ -8341,6 +8341,7 @@ function updateReceiptPriceHint() {
   pr.title = '';
   if (!key || key === '__new__') { pr.placeholder = 'Ціна за кг'; return; }
   if (!isPriceEditable(key)) { pr.placeholder = `${money(Math.round(getItemCostPerKg(key)))} · з техкарти`; return; }
+  if (df && pr.value !== '' && parseFloat(pr.value) === 0) { df.textContent = 'без оплати'; df.className = 'rp-diff free'; }
   const base = receiptBasePrice(key);
   if (!base) { pr.placeholder = 'Ціна за кг'; return; }
   // дата останньої ціни: «05.12» у цьому році, «05.12.25» – якщо раніше
@@ -8490,6 +8491,9 @@ function confirmReceipt() {
   const fmtD = v => new Date(v + 'T12:00:00').toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' });
   if (bnd.min && dv < bnd.min) { showToast(`Дата приходу не може бути раніше за останню інвентаризацію (${fmtD(bnd.min)})`); return; }
   if (dv > bnd.max) { showToast('Дата приходу не може бути в майбутньому'); return; }
+  const rawP = String(gn('receiptPrice')?.value ?? '').trim();
+  const typed = rawP === '' ? NaN : parseFloat(rawP.replace(',', '.'));
+  if (rawP !== '' && !(typed >= 0)) { showToast('Вкажіть коректну ціну'); return; }
   // сьогодні – поточний час; минулий день – полудень, але завжди після інвентаризації
   let recDate = dv === bnd.max ? new Date() : new Date(dv + 'T12:00:00');
   if (bnd.audit && recDate <= bnd.audit) recDate = new Date(bnd.audit.getTime() + 1000);
@@ -8508,9 +8512,10 @@ function confirmReceipt() {
   DB.inventory[key] += qty;
   const wh = whVal('receiptWh');
   if (wh === 'garage') whAddGarage('inv', key, qty);
-  const typed = parseFloat(gn('receiptPrice')?.value);
-  const base = typed > 0 ? null : receiptBasePrice(key);       // нову ціну не ввели – беремо останню вхідну
-  const price = typed > 0 ? typed : (base ? base.price : NaN);
+  // порожнє поле – беремо останню вхідну ціну; 0 – прихід без оплати (подарунок), ціна в довіднику не змінюється
+  const base = rawP === '' ? receiptBasePrice(key) : null;
+  const price = rawP !== '' ? typed : (base ? base.price : NaN);
+  const free = price === 0;
   // ціну в довіднику оновлює лише нова (введена) ціна найсвіжішого приходу цієї позиції
   const newer = (DB.receipts || []).some(r => r.key === key && r.price > 0 && r.date > recIso);
   const changed = typed > 0 && Math.abs(typed - (getItemPrice(key) || 0)) >= 0.005;
@@ -8519,18 +8524,19 @@ function confirmReceipt() {
     id: 'rc_' + Date.now(),
     date: recIso,
     key, itemName, unit, qty, wh,
-    price: price > 0 ? price : null
+    price: Number.isFinite(price) && price >= 0 ? price : null   // 0 – безкоштовно
   });
   saveDB();
   syncToSheets('Прихід',
     ['Дата','Позиція','Кількість','Одиниця','Ціна/кг (грн)'],
-    [recDate.toLocaleDateString('uk-UA',{day:'2-digit',month:'2-digit',year:'numeric'}), itemName, qty, unit, price>0?price:'']
+    [recDate.toLocaleDateString('uk-UA',{day:'2-digit',month:'2-digit',year:'numeric'}), itemName, qty, unit, Number.isFinite(price) && price >= 0 ? price : '']
   );
   if (priceUpdated) { renderTKDisplay(); calc(); }
   renderInventory();
   renderRecipeList();
   renderReceiptLog();
   showToast(priceUpdated ? 'Прихід збережено, ціну оновлено ✓'
+    : free ? 'Прихід збережено ✓ Без оплати (ціна 0)'
     : (newer && changed ? 'Прихід збережено ✓ Ціну не змінено – є новіший прихід'
     : (base ? `Прихід збережено ✓ Ціна ${base.price.toLocaleString('uk-UA', { maximumFractionDigits: 2 })} грн/кг (${base.src === 'last' ? 'остання' : 'поточна'})` : 'Прихід збережено ✓')));
   // лишаємося на сторінці «Прихід», щоб одразу внести наступний
@@ -8552,7 +8558,7 @@ function renderReceiptLog() {
   const fmtDate = iso => new Date(iso).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' });
   el.innerHTML = filtered.slice(0, 60).map(r => `<div class="log-entry">
     <div class="log-date">${fmtDate(r.date)}</div>
-    <div class="log-rname">${escHtml(r.itemName)}${whTag(r.wh)}${r.price ? ' <span style="font-size:11px;color:var(--text2)">· ' + r.price.toLocaleString('uk-UA') + ' грн/кг</span>' : ''}</div>
+    <div class="log-rname">${escHtml(r.itemName)}${whTag(r.wh)}${r.price ? ' <span style="font-size:11px;color:var(--text2)">· ' + r.price.toLocaleString('uk-UA') + ' грн/кг</span>' : r.price === 0 ? ' <span style="font-size:11px;color:var(--text2)">· без оплати</span>' : ''}</div>
     <div class="log-right"><span class="log-amt" style="color:var(--green)">+${escHtml(r.qty)} ${escHtml(r.unit)}</span><button class="log-del" onclick="deleteReceipt('${r.id}')" title="Скасувати прихід">×</button></div>
   </div>`).join('');
 }
