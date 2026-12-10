@@ -674,6 +674,7 @@ button.abc-card.dim{opacity:.5;}
 .metric-grid div{background:var(--surface);padding:12px 14px;display:flex;flex-direction:column;gap:3px;}
 .metric-grid span{font-size:12px;color:var(--text2);}
 .metric-grid b{font-size:15px;font-weight:500;}
+.metric-grid .mg-sub{font-style:normal;font-size:12px;font-weight:400;color:var(--text2);}
 .rep-sec-title{font-size:14px;font-weight:500;margin:22px 0 10px;}
 .rep-note{font-size:12px;color:var(--text3);margin-top:12px;line-height:1.55;}
 .pdf-wrap{position:relative;}
@@ -6472,7 +6473,8 @@ function computePnL(r) {
   const writeoffs = (DB.writeoffs || []).filter(w => inRange(r, w.date) && fItem(w.key)).reduce((s, w) => s + writeoffValue(w), 0);
   const gross = revenue - cogs;
   const net = gross - opex - writeoffs;
-  return { revenue, cogs, gross, opex, opexByCat, writeoffs, net, kg, count: ships.length };
+  const orders = new Set(ships.map(x => x.orderId || x.id)).size;   // замовлення (кілька продуктів = одне відвантаження)
+  return { revenue, cogs, gross, opex, opexByCat, writeoffs, net, kg, count: ships.length, orders, costs: cogs + opex + writeoffs };
 }
 
 function computeStock() {
@@ -6539,6 +6541,13 @@ function reportPnL() {
     const v = p.opexByCat[c.id] || 0, prv = pp ? (pp.opexByCat[c.id] || 0) : null;
     return `<tr class="sub pnl-det pnl-cat" data-pd="opex"><td><i class="dot" style="background:${c.color}"></i>${escHtml(c.label)}</td><td>${fmtMoney(v)}</td>${pp ? `<td class="muted">${fmtMoney(prv)}</td>` + deltaCell(v, prv, true) : ''}<td class="muted">${share(v)}</td></tr>`;
   }).join('');
+  // «Усього витрат»: собівартість проданого + операційні (за категоріями) + списання – без закупівель, щоб не рахувати двічі
+  const allDetRow = (label, v, prv, dot) => `<tr class="pnl-det pnl-cat" data-pd="all"><td>${dot ? `<i class="dot" style="background:${dot}"></i>` : ''}${label}</td><td>${fmtMoney(v)}</td>${pp ? `<td class="muted">${fmtMoney(prv)}</td>` + deltaCell(v, prv, true) : ''}<td class="muted">${share(v)}</td></tr>`;
+  const allDet = [
+    allDetRow('Собівартість проданої продукції <span class="muted">(сировина й матеріали)</span>', p.cogs, pp ? pp.cogs : null, '#8E8E93'),
+    ...allOpexCats().filter(c => p.opexByCat[c.id] || (pp && pp.opexByCat[c.id])).map(c => allDetRow(escHtml(c.label), p.opexByCat[c.id] || 0, pp ? (pp.opexByCat[c.id] || 0) : null, c.color)),
+    ...(p.writeoffs || (pp && pp.writeoffs) ? [allDetRow('Списання', p.writeoffs, pp ? pp.writeoffs : null, '#FF3B30')] : [])
+  ].join('');
   const avgPrice = p.kg > 0 ? p.revenue / p.kg : 0, avgCost = p.kg > 0 ? p.cogs / p.kg : 0;
   // Розгорнута інформація: окремі витрати та списання за період
   const tail = `${pp ? '<td></td><td></td>' : ''}<td></td>`;
@@ -6559,12 +6568,12 @@ function reportPnL() {
     const no = g.no || g.order?.no;
     return `<tr class="pnl-det" data-pd="rev"><td><span class="pd-date">${dt(g.date)}</span>${g.client ? escHtml(g.client) + ' · ' : ''}<span class="muted">${what} · ${fmtKgRep(kg)}</span></td><td>${fmtMoney(sum)}</td>${tail}</tr>`;
   }).join('') : `<tr class="pnl-det" data-pd="rev"><td class="muted">Продажів за цей період немає</td><td></td>${tail}</tr>`;
-  const rowX = (label, k, cls, key) => row(`<span class="sg-arrow"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3.5 2l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${label}`, k, cls + ' pnl-x" data-pdh="' + key + '" onclick="togglePnl(\'' + key + '\')', true);
+  const rowX = (label, k, cls, key, inverse = true) => row(`<span class="sg-arrow"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3.5 2l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${label}`, k, cls + ' pnl-x" data-pdh="' + key + '" onclick="togglePnl(\'' + key + '\')', inverse);
   return `
     <table class="fin-table fx fx-pnl">
       <thead><tr><th>Стаття</th><th>Сума</th>${pp ? `<th>Попередній період</th><th>Зміна</th>` : ''}<th>% виручки</th></tr></thead>
       <tbody>
-        ${rowX('Виручка від продажів', 'revenue', 'strong', 'rev')}
+        ${rowX('Виручка від продажів', 'revenue', 'strong', 'rev', false)}
         ${revDet}
         ${row('Собівартість реалізованої продукції', 'cogs', '', true)}
         ${row('Валовий прибуток', 'gross', 'tot')}
@@ -6573,6 +6582,8 @@ function reportPnL() {
         ${opexDet}
         ${rowX('Списання', 'writeoffs', '', 'wo')}
         ${woDet}
+        ${rowX('Усього витрат', 'costs', 'strong pnl-all', 'all')}
+        ${allDet}
         ${row('Чистий прибуток', 'net', 'tot hl ' + (p.net >= 0 ? 'pos' : 'negv'))}
       </tbody>
     </table>
@@ -6582,7 +6593,7 @@ function reportPnL() {
       <div><span>Валова маржа</span><b>${p.revenue > 0 ? fmtPct(p.gross / p.revenue) : '–'}</b></div>
       <div><span>Рентабельність продажів</span><b>${p.revenue > 0 ? fmtPct(p.net / p.revenue) : '–'}</b></div>
       <div><span>Відвантажено</span><b>${fmtKgRep(p.kg)}</b></div>
-      <div><span>Кількість відвантажень</span><b>${p.count}</b></div>
+      <div><span>Кількість відвантажень</span><b>${p.orders}${p.count !== p.orders ? `<em class="mg-sub"> · ${p.count} ${plural(p.count, 'позиція', 'позиції', 'позицій')}</em>` : ''}</b></div>
       <div><span>Середня ціна продажу</span><b>${fmtMoney(avgPrice)}/кг</b></div>
       <div><span>Середня собівартість</span><b>${fmtMoney(avgCost)}/кг</b></div>
       <div><span>Опер. витрати на 1 кг</span><b>${p.kg > 0 ? fmtMoney(p.opex / p.kg) + '/кг' : '–'}</b></div>
@@ -7249,7 +7260,7 @@ function kpiHtml() {
   const st = computeStock();
   const cell = (lbl, val, sub, extra, cls) => `<div class="kpi-cell"><div class="k-lbl">${lbl}</div><div class="k-val ${cls || ''}">${val}</div><div class="k-sub">${sub || ''} ${extra || ''}</div></div>`;
   return [
-    cell('Виручка', fmtMoney(p.revenue), `${p.count} ${plural(p.count, 'відвантаження', 'відвантаження', 'відвантажень')}`, repDelta(p.revenue, pp?.revenue)),
+    cell('Виручка', fmtMoney(p.revenue), `${p.orders} ${plural(p.orders, 'відвантаження', 'відвантаження', 'відвантажень')}`, repDelta(p.revenue, pp?.revenue)),
     cell('Валовий прибуток', fmtMoney(p.gross), p.revenue > 0 ? 'маржа ' + fmtPct(p.gross / p.revenue) : '', repDelta(p.gross, pp?.gross)),
     cell('Операційні витрати', fmtMoney(p.opex), p.writeoffs > 0 ? '+ списання ' + fmtMoney(p.writeoffs) : '', repDelta(p.opex, pp?.opex, true)),
     cell('Чистий прибуток', fmtMoney(p.net), p.revenue > 0 ? 'рентаб. ' + fmtPct(p.net / p.revenue) : '', repDelta(p.net, pp?.net), p.net < 0 ? 'down' : ''),
