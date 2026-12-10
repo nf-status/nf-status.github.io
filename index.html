@@ -1876,7 +1876,13 @@ html body .has-ind.has-ind > button:active{transform:scale(.93);transition-durat
 .g2.lbl-mid > .field:nth-child(2) > *{grid-column:2;}
 .rc-price{font-size:11.5px;color:var(--text2);line-height:1.5;margin:-2px 0 12px;padding-left:4px;}
 .rc-price:empty{display:none;}
-.rd-hint{flex:1;display:flex;align-items:center;font-size:11.5px;line-height:1.35;color:var(--text2);padding-left:4px;}
+.rd-hint{flex:1;display:flex;flex-direction:column;justify-content:center;font-size:11.5px;line-height:1.35;color:var(--text2);padding-left:4px;}
+.rd-hint b{color:var(--text1);font-weight:600;}
+.rp-diff{display:block;font-weight:600;}
+.rd-hint .rp-diff.up{color:#D70015!important;}
+.rd-hint .rp-diff.down{color:#248A3D!important;}
+.rd-hint .nw{white-space:nowrap;}
+.rp-diff.same{color:var(--text3);font-weight:500;}
 
 /* «Завершили витримку»: однакові проміжки між колонками */
 .fin-table.done-tbl{table-layout:fixed;width:100%;min-width:640px;}
@@ -2464,14 +2470,14 @@ document.documentElement.classList.add('locked', 'decoy');
           </div>
           <div class="field">
             <label>Вхідна ціна <span id="receiptPriceUnit" style="font-weight:400;text-transform:none;letter-spacing:0">(грн/кг)</span></label>
-            <input type="number" id="receiptPrice" class="finp" min="0" step="1" placeholder="Не змінювати">
+            <input type="number" id="receiptPrice" class="finp" min="0" step="1" placeholder="Не змінювати" oninput="updateReceiptPriceHint()">
           </div>
         </div>
         <div class="g2" style="margin-bottom:10px">
           <div class="field"><label>Дата приходу</label>
             <input type="date" id="receiptDate" class="finp">
           </div>
-          <div class="field rd-cell"><label>&nbsp;</label><div id="receiptDateHint" class="rd-hint"></div></div>
+          <div class="field rd-cell"><label>&nbsp;</label><div id="receiptPriceHint" class="rd-hint"></div></div>
         </div>
         <div id="receiptCurrentPrice" class="rc-price"></div>
         <button class="full-action-btn" onclick="flashSave(this, confirmReceipt, 'receipts', 'Прихід збережено')">✓ Зберегти прихід</button>
@@ -8310,6 +8316,32 @@ function onNewItemGroupChange() {
   else { u.disabled = false; n.placeholder = 'напр. Ванілін'; }
 }
 
+// Остання вхідна ціна позиції – щоб бачити, чи змінилась ціна
+function lastReceiptPrice(key) {
+  let last = null;
+  (DB.receipts || []).forEach(r => { if (r.key === key && r.price > 0 && (!last || r.date > last.date)) last = r; });
+  return last;
+}
+function updateReceiptPriceHint() {
+  const h = gn('receiptPriceHint'); if (!h) return;
+  const key = gn('receiptItem')?.value;
+  if (!key || key === '__new__') { h.innerHTML = ''; return; }
+  const money = v => (+v).toLocaleString('uk-UA', { maximumFractionDigits: 2 });
+  if (!isPriceEditable(key)) { h.innerHTML = `<span>Собівартість з техкарти: <span class="nw"><b>${money(Math.round(getItemCostPerKg(key)))}</b> грн/кг</span></span>`; return; }
+  const last = lastReceiptPrice(key);
+  const base = last ? last.price : getItemPrice(key);
+  let html = '<span>' + (last
+    ? `Остання вхідна ціна: <span class="nw"><b>${money(last.price)}</b> грн/кг</span> · <span class="nw">${new Date(last.date).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' })}</span>`
+    : (base ? `Поточна ціна: <span class="nw"><b>${money(base)}</b> грн/кг</span>` : 'Ціни ще немає – вкажіть вхідну ціну')) + '</span>';
+  const v = parseFloat(gn('receiptPrice')?.value);
+  if (base && v > 0) {
+    const d = v - base;
+    if (Math.abs(d) < 0.005) html += '<span class="rp-diff same">без змін</span>';
+    else html += `<span class="rp-diff ${d > 0 ? 'up' : 'down'}">${d > 0 ? '↑ +' : '↓ -'}${money(Math.abs(d))} грн (${d > 0 ? '+' : '-'}${(Math.abs(d) / base * 100).toFixed(1).replace('.', ',')}%)</span>`;
+  }
+  h.innerHTML = html;
+}
+
 function onReceiptItemChange() {
   const sel = gn('receiptItem');
   if (!sel) return;
@@ -8319,6 +8351,7 @@ function onReceiptItemChange() {
     const box = gn('receiptNewBox'); if (box) box.style.display = 'none';
     const pr = gn('receiptPrice'); if (pr) { pr.disabled = false; pr.value = ''; pr.placeholder = 'Ціна за кг'; }
     const cpEl = gn('receiptCurrentPrice'); if (cpEl) cpEl.textContent = '';
+    updateReceiptPriceHint();
     return;
   }
   const isNew = opt.value === '__new__';
@@ -8329,6 +8362,7 @@ function onReceiptItemChange() {
     if (pr) { pr.disabled = false; pr.value = ''; pr.placeholder = 'Ціна за кг'; }
     const cpEl = gn('receiptCurrentPrice');
     if (cpEl) cpEl.textContent = 'Нова позиція з’явиться на складі після збереження приходу. Вкажіть вхідну ціну, щоб вона враховувалась у собівартості.';
+    updateReceiptPriceHint();
     setTimeout(() => gn('newItemName')?.focus(), 50);
     return;
   }
@@ -8340,13 +8374,8 @@ function onReceiptItemChange() {
   const fromTK = !isPriceEditable(key);
   const pr = gn('receiptPrice');
   if (pr) { pr.value = ''; pr.disabled = fromTK; pr.placeholder = fromTK ? 'Собівартість з техкарти' : 'Не змінювати'; }
-  if (cpEl) {
-    if (fromTK) cpEl.textContent = `Собівартість з техкарти: ${Math.round(getItemCostPerKg(key)).toLocaleString('uk-UA')} грн/кг`;
-    else {
-      const cp = getItemPrice(key);
-      cpEl.textContent = cp ? `Поточна ціна: ${cp.toLocaleString('uk-UA')} грн/кг` : 'Ціни ще немає – вкажіть вхідну ціну';
-    }
-  }
+  if (cpEl) cpEl.textContent = '';   // ціна тепер у підказці під полем «Вхідна ціна»
+  updateReceiptPriceHint();
 }
 
 function getItemPrice(key) {
@@ -8433,8 +8462,6 @@ function syncReceiptDate() {
   el.dataset.min = b.min; el.dataset.max = b.max;      // межі для календаря
   if (!el.value || el.value > b.max) el.value = b.max;
   if (b.min && el.value < b.min) el.value = b.min;
-  const h = gn('receiptDateHint');
-  if (h) h.textContent = b.min ? `Не раніше ${new Date(b.min + 'T12:00:00').toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' })} – дата останньої інвентаризації` : '';
 }
 
 function confirmReceipt() {
@@ -8488,6 +8515,7 @@ function confirmReceipt() {
   // лишаємося на сторінці «Прихід», щоб одразу внести наступний
   gn('receiptQty').value = '';
   if (!gn('receiptPrice').disabled) gn('receiptPrice').value = '';
+  updateReceiptPriceHint();
 }
 
 function renderReceiptLog() {
