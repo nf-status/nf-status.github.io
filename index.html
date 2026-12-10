@@ -1876,6 +1876,7 @@ html body .has-ind.has-ind > button:active{transform:scale(.93);transition-durat
 .g2.lbl-mid > .field:nth-child(2) > *{grid-column:2;}
 .rc-price{font-size:11.5px;color:var(--text2);line-height:1.5;margin:-2px 0 12px;padding-left:4px;}
 .rc-price:empty{display:none;}
+.rd-hint{flex:1;display:flex;align-items:center;font-size:11.5px;line-height:1.35;color:var(--text2);padding-left:4px;}
 
 /* «Завершили витримку»: однакові проміжки між колонками */
 .fin-table.done-tbl{table-layout:fixed;width:100%;min-width:640px;}
@@ -2459,12 +2460,18 @@ document.documentElement.classList.add('locked', 'decoy');
         </div>
         <div class="g2" style="margin-bottom:10px">
           <div class="field"><label>Склад</label>
-            <select id="receiptWh" class="finp" style="height:36px;padding:0 8px"><option value="main">Основний склад</option><option value="garage">Склад гараж</option></select>
+            <select id="receiptWh" class="finp" style="height:36px;padding:0 8px" onchange="syncReceiptDate()"><option value="main">Основний склад</option><option value="garage">Склад гараж</option></select>
           </div>
           <div class="field">
             <label>Вхідна ціна <span id="receiptPriceUnit" style="font-weight:400;text-transform:none;letter-spacing:0">(грн/кг)</span></label>
             <input type="number" id="receiptPrice" class="finp" min="0" step="1" placeholder="Не змінювати">
           </div>
+        </div>
+        <div class="g2" style="margin-bottom:10px">
+          <div class="field"><label>Дата приходу</label>
+            <input type="date" id="receiptDate" class="finp">
+          </div>
+          <div class="field rd-cell"><label>&nbsp;</label><div id="receiptDateHint" class="rd-hint"></div></div>
         </div>
         <div id="receiptCurrentPrice" class="rc-price"></div>
         <button class="full-action-btn" onclick="flashSave(this, confirmReceipt, 'receipts', 'Прихід збережено')">✓ Зберегти прихід</button>
@@ -8406,11 +8413,44 @@ function createItemFromReceipt() {
   return { key, name, unit };
 }
 
+// ── Дата приходу: від останньої інвентаризації цього складу до сьогодні ──
+function lastAuditDate(wh) {
+  let last = null;
+  (DB.auditLog || []).forEach(a => {
+    if (a.wh && a.wh !== wh) return;                 // старі записи без складу – стосуються всього
+    const d = new Date(a.date);
+    if (!isNaN(d) && (!last || d > last)) last = d;
+  });
+  return last;
+}
+function receiptDateBounds() {
+  const audit = lastAuditDate(whVal('receiptWh'));
+  return { min: audit ? isoDate(audit) : '', max: isoDate(new Date()), audit };
+}
+function syncReceiptDate() {
+  const el = gn('receiptDate'); if (!el) return;
+  const b = receiptDateBounds();
+  el.dataset.min = b.min; el.dataset.max = b.max;      // межі для календаря
+  if (!el.value || el.value > b.max) el.value = b.max;
+  if (b.min && el.value < b.min) el.value = b.min;
+  const h = gn('receiptDateHint');
+  if (h) h.textContent = b.min ? `Не раніше ${new Date(b.min + 'T12:00:00').toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' })} – дата останньої інвентаризації` : '';
+}
+
 function confirmReceipt() {
   const sel = gn('receiptItem');
   const qty = parseFloat(gn('receiptQty')?.value);
   if (!sel || !sel.value) { showToast('Оберіть позицію'); return; }
   if (!qty || qty <= 0) { showToast('Вкажіть кількість'); return; }
+  const bnd = receiptDateBounds();
+  const dv = gn('receiptDate')?.value || bnd.max;
+  const fmtD = v => new Date(v + 'T12:00:00').toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  if (bnd.min && dv < bnd.min) { showToast(`Дата приходу не може бути раніше за останню інвентаризацію (${fmtD(bnd.min)})`); return; }
+  if (dv > bnd.max) { showToast('Дата приходу не може бути в майбутньому'); return; }
+  // сьогодні – поточний час; минулий день – полудень, але завжди після інвентаризації
+  let recDate = dv === bnd.max ? new Date() : new Date(dv + 'T12:00:00');
+  if (bnd.audit && recDate <= bnd.audit) recDate = new Date(bnd.audit.getTime() + 1000);
+  const recIso = recDate.toISOString();
   let key = sel.value;
   const opt = sel.options[sel.selectedIndex];
   let itemName = opt ? opt.text.replace(/\s*\(.*\)$/, '') : key;
@@ -8426,24 +8466,28 @@ function confirmReceipt() {
   const wh = whVal('receiptWh');
   if (wh === 'garage') whAddGarage('inv', key, qty);
   const price = parseFloat(gn('receiptPrice')?.value);
-  const priceUpdated = updatePriceFromReceipt(key, price);
+  // ціну оновлює лише найсвіжіший прихід цієї позиції (заднім числом – ні)
+  const newer = (DB.receipts || []).some(r => r.key === key && r.price > 0 && r.date > recIso);
+  const priceUpdated = !newer && updatePriceFromReceipt(key, price);
   DB.receipts.push({
     id: 'rc_' + Date.now(),
-    date: new Date().toISOString(),
+    date: recIso,
     key, itemName, unit, qty, wh,
     price: price > 0 ? price : null
   });
   saveDB();
   syncToSheets('Прихід',
     ['Дата','Позиція','Кількість','Одиниця','Ціна/кг (грн)'],
-    [new Date().toLocaleDateString('uk-UA',{day:'2-digit',month:'2-digit',year:'numeric'}), itemName, qty, unit, price>0?price:'']
+    [recDate.toLocaleDateString('uk-UA',{day:'2-digit',month:'2-digit',year:'numeric'}), itemName, qty, unit, price>0?price:'']
   );
   if (priceUpdated) { renderTKDisplay(); calc(); }
   renderInventory();
   renderRecipeList();
   renderReceiptLog();
-  showToast(priceUpdated ? 'Прихід збережено, ціну оновлено ✓' : 'Прихід збережено ✓');
-  switchSkladPage('zalishky');
+  showToast(priceUpdated ? 'Прихід збережено, ціну оновлено ✓' : (newer && price > 0 ? 'Прихід збережено ✓ Ціну не змінено – є новіший прихід' : 'Прихід збережено ✓'));
+  // лишаємося на сторінці «Прихід», щоб одразу внести наступний
+  gn('receiptQty').value = '';
+  if (!gn('receiptPrice').disabled) gn('receiptPrice').value = '';
 }
 
 function renderReceiptLog() {
@@ -8597,6 +8641,7 @@ function switchSkladPage(page) {
   closePopovers();
   const today = new Date().toISOString().slice(0,10);
   if (page === 'zalishky') renderInventory();
+  if (page === 'pryhid') syncReceiptDate();
   if (page === 'vyrobnytstvo') {
     populateProdSelect(); renderProdLog(); updateProdPreview(); renderProdReport();
     populateSemiSelect(); updateSemiPreview(); renderSemiLog();
@@ -9828,6 +9873,7 @@ async function undoAudit(id) {
 }
 
 function renderAuditLog() {
+  syncReceiptDate();   // межа дати приходу залежить від останньої інвентаризації
   const el = gn('auditLogEl');
   if (!el) return;
   const fromVal = gn('auditLogFrom')?.value;
@@ -10371,7 +10417,7 @@ clrInit();
   function setTitle() { pop.querySelector('.ic-title span').textContent = MONTHS[vm] + ' ' + vy; }
   function renderDays(dir) {
     const sel = inp && parse(inp.value), selIso = sel && iso(sel.y, sel.m, sel.d), tIso = todayIso();
-    const min = inp?.min || '', max = inp?.max || '';
+    const min = inp?.dataset.min || inp?.min || '', max = inp?.dataset.max || inp?.max || '';
     const off = (new Date(vy, vm, 1).getDay() + 6) % 7, n = new Date(vy, vm + 1, 0).getDate();
     let h = '';
     for (let i = 0; i < 42; i++) {
@@ -10432,7 +10478,7 @@ clrInit();
     }
     if (act === 'mode') { setMode(mode === 'days' ? 'wheels' : 'days'); return; }
     if (act === 'clear') { setVal(''); close(); return; }
-    if (act === 'today') { setVal(todayIso()); close(); return; }
+    if (act === 'today') { const t = todayIso(), mx = inp.dataset.max || inp.max, mn = inp.dataset.min || inp.min; if ((mx && t > mx) || (mn && t < mn)) return; setVal(todayIso()); close(); return; }
     if (b.dataset.d) { setVal(b.dataset.d); renderDays(); setTimeout(close, 170); return; }
     if (b.dataset.i != null) b.closest('.ic-wheel').scrollTo({ top: +b.dataset.i * ih(), behavior: 'smooth' });
   }
