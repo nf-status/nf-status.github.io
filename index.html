@@ -857,6 +857,12 @@ tr.pnl-det.open{display:table-row;}
 tr.pnl-det td{font-size:12.5px;background:var(--surface2,#fafaf9);}
 tr.pnl-det td:first-child{padding-left:28px!important;}
 tr.pnl-det.pnl-cat td{font-weight:500;color:var(--text1);}
+tr.pnl-det.pnl-x2{cursor:pointer;}
+tr.pnl-det.pnl-x2:hover td{background:#F2F2F7!important;}
+tr.pnl-x2.exp .sg-arrow svg{transform:rotate(90deg);}
+tr.pnl-det.pnl-cat td:first-child{padding-left:22px!important;}
+tr.pnl-det.pnl-item td:first-child{padding-left:52px!important;}
+@media (max-width:640px){tr.pnl-det.pnl-item td:first-child{padding-left:36px!important;}tr.pnl-det.pnl-item .pd-date{display:block;margin:0 0 1px;}tr.pnl-det.pnl-cat td:first-child{padding-left:14px!important;}}
 .pd-date{color:var(--text3);margin-right:10px;font-variant-numeric:tabular-nums;}
 tr.sg-head:hover td{background:var(--surface2);}
 .sg-arrow{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;margin-right:4px;vertical-align:-2px;color:var(--text3);}
@@ -1107,6 +1113,7 @@ select.finp,.ss-btn{background-image:var(--ios-chev)!important;background-repeat
 .fin-table td{border-bottom:.5px solid var(--sep)!important;}
 .fin-table tr.tot td,.fin-table tr.tot.hl td{background:transparent!important;}
 .fin-table tr.tot td{border-top:.5px solid var(--sep);}
+.fin-table tr.tot.pnl-x:hover td{background:var(--surface2)!important;}
 tr.sg-item td,tr.pnl-det td,tr.cm-op td{background:#F9F9FB!important;}
 .inv-row{border-bottom:.5px solid var(--sep)!important;}
 .log-row,.log-item{border-color:var(--sep)!important;}
@@ -6474,7 +6481,7 @@ function computePnL(r) {
   const gross = revenue - cogs;
   const net = gross - opex - writeoffs;
   const orders = new Set(ships.map(x => x.orderId || x.id)).size;   // замовлення (кілька продуктів = одне відвантаження)
-  return { revenue, cogs, gross, opex, opexByCat, writeoffs, net, kg, count: ships.length, orders, costs: cogs + opex + writeoffs };
+  return { revenue, cogs, gross, opex, opexByCat, writeoffs, net, kg, count: ships.length, orders, costs: opex + writeoffs };
 }
 
 function computeStock() {
@@ -6525,8 +6532,17 @@ const deltaCell = (cur, prev, inverse) => {
 };
 
 function togglePnl(k) {
-  document.querySelectorAll(`#repBody tr[data-pd="${k}"]`).forEach(tr => tr.classList.toggle('open'));
-  document.querySelector(`#repBody tr[data-pdh="${k}"]`)?.classList.toggle('open');
+  const hdr = document.querySelector(`#repBody tr[data-pdh="${k}"]`); if (!hdr) return;
+  const cls = hdr.classList.contains('pnl-det') ? 'exp' : 'open';   // категорія всередині «Всі витрати» – стан «розгорнуто» окремо від видимості
+  const open = !hdr.classList.contains(cls);
+  hdr.classList.toggle(cls, open);
+  document.querySelectorAll(`#repBody tr[data-pd="${k}"]`).forEach(tr => {
+    tr.classList.toggle('open', open);
+    if (!open && tr.dataset.pdh) {                                   // згортаємо й вкладені записи
+      tr.classList.remove('exp');
+      document.querySelectorAll(`#repBody tr[data-pd="${tr.dataset.pdh}"]`).forEach(x => x.classList.remove('open'));
+    }
+  });
 }
 function reportPnL() {
   const r = repRange(), p = computePnL(r);
@@ -6537,53 +6553,54 @@ function reportPnL() {
     const v = val != null ? val : p[k];
     return `<tr class="${cls || ''}"><td>${label}</td><td>${fmtMoney(v)}</td>${pp ? `<td class="muted">${fmtMoney(val != null ? null : pv(k))}</td>` + deltaCell(v, pv(k), inverse) : ''}<td class="muted">${share(v)}</td></tr>`;
   };
-  const opexRows = allOpexCats().filter(c => p.opexByCat[c.id] || (pp && pp.opexByCat[c.id])).map(c => {
-    const v = p.opexByCat[c.id] || 0, prv = pp ? (pp.opexByCat[c.id] || 0) : null;
-    return `<tr class="sub pnl-det pnl-cat" data-pd="opex"><td><i class="dot" style="background:${c.color}"></i>${escHtml(c.label)}</td><td>${fmtMoney(v)}</td>${pp ? `<td class="muted">${fmtMoney(prv)}</td>` + deltaCell(v, prv, true) : ''}<td class="muted">${share(v)}</td></tr>`;
-  }).join('');
-  // «Усього витрат»: собівартість проданого + операційні (за категоріями) + списання – без закупівель, щоб не рахувати двічі
-  const allDetRow = (label, v, prv, dot) => `<tr class="pnl-det pnl-cat" data-pd="all"><td>${dot ? `<i class="dot" style="background:${dot}"></i>` : ''}${label}</td><td>${fmtMoney(v)}</td>${pp ? `<td class="muted">${fmtMoney(prv)}</td>` + deltaCell(v, prv, true) : ''}<td class="muted">${share(v)}</td></tr>`;
-  const allDet = [
-    allDetRow('Собівартість проданої продукції <span class="muted">(сировина й матеріали)</span>', p.cogs, pp ? pp.cogs : null, '#8E8E93'),
-    ...allOpexCats().filter(c => p.opexByCat[c.id] || (pp && pp.opexByCat[c.id])).map(c => allDetRow(escHtml(c.label), p.opexByCat[c.id] || 0, pp ? (pp.opexByCat[c.id] || 0) : null, c.color)),
-    ...(p.writeoffs || (pp && pp.writeoffs) ? [allDetRow('Списання', p.writeoffs, pp ? pp.writeoffs : null, '#FF3B30')] : [])
-  ].join('');
   const avgPrice = p.kg > 0 ? p.revenue / p.kg : 0, avgCost = p.kg > 0 ? p.cogs / p.kg : 0;
-  // Розгорнута інформація: окремі витрати та списання за період
+  // Розгорнута інформація
   const tail = `${pp ? '<td></td><td></td>' : ''}<td></td>`;
   const dt = d => new Date(d).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const arrow = '<span class="sg-arrow"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3.5 2l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+  // «Всі витрати» = операційні витрати за категоріями + списання (собівартість – окремим рядком вище).
+  // Кожна категорія розгортається до окремих записів.
   const opexItems = (DB.opexLog || []).filter(e => inRange(r, e.date + 'T12:00:00') && !repFocus).sort((a, b) => b.date.localeCompare(a.date));
-  const opexDet = opexItems.length ? opexItems.map(e => `<tr class="pnl-det" data-pd="opex"><td><span class="pd-date">${dt(e.date + 'T12:00:00')}</span><i class="dot" style="background:${opexCat(e.category).color}"></i>${opexCat(e.category).label}${e.name ? ' · ' + escHtml(e.name) : ''}</td><td>${fmtMoney(e.amount)}</td>${tail}</tr>`).join('')
-    : `<tr class="pnl-det" data-pd="opex"><td class="muted">Операційних витрат за цей період немає</td><td></td>${tail}</tr>`;
   const woItems = (DB.writeoffs || []).filter(w => inRange(r, w.date) && fItem(w.key)).sort((a, b) => b.date.localeCompare(a.date));
-  const woDet = woItems.length ? woItems.map(w => {
-    const q = (w.before != null && w.after != null) ? w.before - w.after : w.qty;
-    const u = invItemInfo(w.key).unit;
-    return `<tr class="pnl-det" data-pd="wo"><td><span class="pd-date">${dt(w.date)}</span>${escHtml(w.itemName || invItemInfo(w.key).name)} · ${fmtQty(q, u)} ${u}${w.reason ? `<span class="muted"> · ${escHtml(w.reason)}</span>` : ''}</td><td>${fmtMoney(writeoffValue(w))}</td>${tail}</tr>`;
-  }).join('') : `<tr class="pnl-det" data-pd="wo"><td class="muted">Списань за цей період немає</td><td></td>${tail}</tr>`;
+  const catRow = (key, label, color, v, prv, parent = 'all', inverse = true) => `<tr class="pnl-det pnl-cat pnl-x2" data-pd="${parent}" data-pdh="${key}" onclick="togglePnl('${key}')"><td>${arrow}${color ? `<i class="dot" style="background:${color}"></i>` : ''}${label}</td><td>${fmtMoney(v)}</td>${pp ? `<td class="muted">${fmtMoney(prv)}</td>` + deltaCell(v, prv, inverse) : ''}<td class="muted">${share(v)}</td></tr>`;
+  const itemRow = (key, date, text, v, parent = 'all') => `<tr class="pnl-det pnl-item" data-pd="${key}" data-pp="${parent}"><td><span class="pd-date">${dt(date)}</span>${text}</td><td>${fmtMoney(v)}</td>${tail}</tr>`;
+  const costCats = allOpexCats().filter(c => p.opexByCat[c.id] || (pp && pp.opexByCat[c.id])).map(c => {
+    const key = 'c_' + c.id, items = opexItems.filter(e => (opexCat(e.category).id) === c.id);
+    return catRow(key, escHtml(c.label), c.color, p.opexByCat[c.id] || 0, pp ? (pp.opexByCat[c.id] || 0) : null)
+      + (items.length ? items.map(e => itemRow(key, e.date + 'T12:00:00', escHtml(e.name || c.label), e.amount)).join('')
+        : `<tr class="pnl-det pnl-item" data-pd="${key}" data-pp="all"><td class="muted">У цьому періоді записів немає</td><td></td>${tail}</tr>`);
+  });
+  if (p.writeoffs || (pp && pp.writeoffs)) {
+    costCats.push(catRow('c_wo', 'Списання', '#FF3B30', p.writeoffs, pp ? pp.writeoffs : null)
+      + (woItems.length ? woItems.map(w => {
+          const q = (w.before != null && w.after != null) ? w.before - w.after : w.qty;
+          const u = invItemInfo(w.key).unit;
+          return itemRow('c_wo', w.date, `${escHtml(w.itemName || invItemInfo(w.key).name)} · ${fmtQty(q, u)} ${u}${w.reason ? `<span class="muted"> · ${escHtml(w.reason)}</span>` : ''}`, writeoffValue(w));
+        }).join('') : `<tr class="pnl-det pnl-item" data-pd="c_wo" data-pp="all"><td class="muted">У цьому періоді списань немає</td><td></td>${tail}</tr>`));
+  }
+  const costDet = costCats.length ? costCats.join('') : `<tr class="pnl-det" data-pd="all"><td class="muted">Витрат за цей період немає</td><td></td>${tail}</tr>`;
+  // «Валовий прибуток» розгортається: виручка та собівартість, кожна – до окремих замовлень
   const shipItems = DB.shipments.filter(x => inRange(r, x.date) && fShip(x)).sort((a, b) => b.date.localeCompare(a.date));
-  const revDet = shipItems.length ? shipGroups(shipItems).map(g => {
-    const sum = g.lines.reduce((t, x) => t + (x.totalSum || 0), 0), kg = g.lines.reduce((t, x) => t + x.amountKg, 0);
+  const groups = shipGroups(shipItems);
+  const ordText = g => {
+    const kg = g.lines.reduce((t, x) => t + x.amountKg, 0);
     const what = g.lines.length > 1 ? g.lines.map(x => escHtml(ordName(x.recipeName))).join(', ') : escHtml(ordName(g.lines[0].recipeName));
-    const no = g.no || g.order?.no;
-    return `<tr class="pnl-det" data-pd="rev"><td><span class="pd-date">${dt(g.date)}</span>${g.client ? escHtml(g.client) + ' · ' : ''}<span class="muted">${what} · ${fmtKgRep(kg)}</span></td><td>${fmtMoney(sum)}</td>${tail}</tr>`;
-  }).join('') : `<tr class="pnl-det" data-pd="rev"><td class="muted">Продажів за цей період немає</td><td></td>${tail}</tr>`;
-  const rowX = (label, k, cls, key, inverse = true) => row(`<span class="sg-arrow"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3.5 2l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${label}`, k, cls + ' pnl-x" data-pdh="' + key + '" onclick="togglePnl(\'' + key + '\')', inverse);
+    return `${g.client ? escHtml(g.client) + ' · ' : ''}<span class="muted">${what} · ${fmtKgRep(kg)}</span>`;
+  };
+  const noSales = key => `<tr class="pnl-det pnl-item" data-pd="${key}" data-pp="gp"><td class="muted">Продажів за цей період немає</td><td></td>${tail}</tr>`;
+  const gpDet = catRow('rev', 'Виручка від продажів', null, p.revenue, pp ? pp.revenue : null, 'gp', false)
+    + (groups.length ? groups.map(g => itemRow('rev', g.date, ordText(g), g.lines.reduce((t, x) => t + (x.totalSum || 0), 0), 'gp')).join('') : noSales('rev'))
+    + catRow('cogs', 'Собівартість реалізованої продукції', null, p.cogs, pp ? pp.cogs : null, 'gp', true)
+    + (groups.length ? groups.map(g => itemRow('cogs', g.date, ordText(g), g.lines.reduce((t, x) => t + shipCostOf(x), 0), 'gp')).join('') : noSales('cogs'));
+  const rowX = (label, k, cls, key, inverse = true) => row(`${arrow}${label}`, k, cls + ' pnl-x" data-pdh="' + key + '" onclick="togglePnl(\'' + key + '\')', inverse);
   return `
     <table class="fin-table fx fx-pnl">
       <thead><tr><th>Стаття</th><th>Сума</th>${pp ? `<th>Попередній період</th><th>Зміна</th>` : ''}<th>% виручки</th></tr></thead>
       <tbody>
-        ${rowX('Виручка від продажів', 'revenue', 'strong', 'rev', false)}
-        ${revDet}
-        ${row('Собівартість реалізованої продукції', 'cogs', '', true)}
-        ${row('Валовий прибуток', 'gross', 'tot')}
-        ${rowX('Операційні витрати', 'opex', 'strong', 'opex')}
-        ${opexRows}
-        ${opexDet}
-        ${rowX('Списання', 'writeoffs', '', 'wo')}
-        ${woDet}
-        ${rowX('Усього витрат', 'costs', 'strong pnl-all', 'all')}
-        ${allDet}
+        ${rowX('Валовий прибуток', 'gross', 'tot', 'gp', false)}
+        ${gpDet}
+        ${rowX('Всі витрати', 'costs', 'tot', 'all')}
+        ${costDet}
         ${row('Чистий прибуток', 'net', 'tot hl ' + (p.net >= 0 ? 'pos' : 'negv'))}
       </tbody>
     </table>
