@@ -6500,7 +6500,7 @@ function computeStock() {
   })});
   groups.push({ group: 'Готова продукція', items: DB.recipes.map(r => {
     const qty = DB.finishedGoods[r.id] || 0, cpk = shipCostPerKg(r);
-    return { key: 'fg_' + r.id, name: cleanName(r.name), unit: 'кг', qty, cpk, value: Math.max(0, qty) * cpk, min: 0 };
+    return { key: 'fg_' + r.id, name: cleanName(r.name), unit: 'кг', qty, cpk, value: Math.max(0, qty) * cpk, min: (DB.invMin || {})['fg_' + r.id] || 0 };
   })});
   groups.forEach(g => { g.value = g.items.reduce((s, i) => s + i.value, 0); });
   return { groups, total: groups.reduce((s, g) => s + g.value, 0) };
@@ -8313,13 +8313,18 @@ function renderFinishedGoods() {
     .map(r => {
       const kg = whQty('fg', r.id, invWh);
       totKg += Math.max(0, kg);
-      if (kg > 0) { try { totSum += kg * (calcRecipeCostData(r.data).perKg || 0); } catch (_) {} }
+      let cpk = 0; try { cpk = calcRecipeCostData(r.data).perKg || 0; } catch (_) {}
+      if (kg > 0) totSum += kg * cpk;
       const name = r.name.replace(/^(TK|ТК)\s+/i,'');
+      const key = 'fg_' + r.id;
+      const minV = (DB.invMin || {})[key] || 0;
       const low = kg < 0.001;
-      return `<div class="inv-row${low ? ' inv-low' : ''}">
+      const warn = invWh === 'all' && !low && minV > 0 && kg < minV;
+      return `<div class="inv-row inv-row5${low ? ' inv-low' : (warn ? ' inv-warn' : '')}">
         <div class="inv-label">${escHtml(name)}${invQtyNote('fg', r.id, 'кг')}</div>
-        <div class="inv-qty ${low ? 'low' : 'ok'}">${kgFmt(kg)}</div>
-        <div></div>
+        <div class="inv-qty ${low ? 'low' : (warn ? 'warn' : 'ok')}">${kgFmt(kg)}</div>
+        ${invPriceCell(cpk, 'tk').replace('Собівартість із техкарти, грн/кг', 'Собівартість 1 кг за рецептом')}
+        <input type="number" class="inv-min-inp" value="${minV || ''}" placeholder="мін" title="Мін. залишок (кг)" step="0.1" data-key="${escHtml(key)}" onchange="setInvMin(this.dataset.key,this.value); renderFinishedGoods();">
       </div>`;
     }).join('') + invSubtotal(shown.length, totKg, totSum);
 }
@@ -10083,6 +10088,7 @@ function purgeRecipeStock(id) {
   if (DB.recipes.some(r => r.id === id)) return;
   delete DB.finishedGoods[id];
   delete whMap('fg')[id];
+  if (DB.invMin) delete DB.invMin['fg_' + id];
 }
 
 async function emptyTrash() {
@@ -10130,6 +10136,12 @@ function renderInvWarnings() {
     if (qty < min) {
       warnings.push(`<b>${escHtml(f.name)}</b>: ${kgFmt(qty)} / мін ${kgFmt(min)}`);
     }
+  });
+  (DB.recipes || []).forEach(r => {
+    const min = mins['fg_' + r.id] || 0;
+    if (!min) return;
+    const qty = DB.finishedGoods[r.id] || 0;
+    if (qty < min) warnings.push(`<b>${escHtml(cleanName(r.name))}</b> (готова продукція): ${kgFmt(qty)} / мін ${kgFmt(min)}`);
   });
   if (!warnings.length) { el.style.display = 'none'; el.innerHTML = ''; return; }
   el.style.display = 'block';
