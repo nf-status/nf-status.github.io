@@ -859,6 +859,9 @@ tr.pnl-det td{font-size:12.5px;background:var(--surface2,#fafaf9);}
 tr.pnl-det td:first-child{padding-left:28px!important;}
 tr.pnl-det.pnl-cat td{font-weight:500;color:var(--text1);}
 tr.pnl-det.pnl-x2{cursor:pointer;}
+tr.pnl-det.pnl-info td{border-top:1px dashed var(--border2,#D1D1D6)!important;}
+tr.pnl-det.pnl-info td:not(:first-child){color:var(--text2)!important;}
+.pnl-note{display:block;font-size:11px;font-weight:400;color:var(--text3);margin:1px 0 0 34px;}
 tr.pnl-det.pnl-x2:hover td{background:#F2F2F7!important;}
 tr.pnl-x2.exp .sg-arrow svg{transform:rotate(90deg);}
 tr.pnl-det.pnl-cat td:first-child{padding-left:22px!important;}
@@ -6579,7 +6582,36 @@ function reportPnL() {
           return itemRow('c_wo', w.date, `${escHtml(w.itemName || invItemInfo(w.key).name)} · ${fmtQty(q, u)} ${u}${w.reason ? `<span class="muted"> · ${escHtml(w.reason)}</span>` : ''}`, writeoffValue(w));
         }).join('') : `<tr class="pnl-det pnl-item" data-pd="c_wo" data-pp="all"><td class="muted">У цьому періоді списань немає</td><td></td>${tail}</tr>`));
   }
-  const costDet = costCats.length ? costCats.join('') : `<tr class="pnl-det" data-pd="all"><td class="muted">Витрат за цей період немає</td><td></td>${tail}</tr>`;
+  // Довідково: закупівля сировини за період (приходи з ціною). У суму «Всі витрати» не додається:
+  // куплена сировина вже потрапляє в собівартість проданої продукції – інакше витрати порахувались би двічі.
+  const buyBy = range => {
+    const m = new Map();
+    (DB.receipts || []).forEach(rc => {
+      if (!(rc.price > 0) || !inRange(range, rc.date) || !fItem(rc.key)) return;
+      const k = String(rc.key).startsWith('flav_') ? '__flav' : rc.key;      // ароматизатори – однією сумою
+      const kg = rc.unit === 'г' ? rc.qty / 1000 : rc.qty;
+      const o = m.get(k) || { sum: 0, kg: 0 };
+      o.sum += rc.price * kg; o.kg += kg; m.set(k, o);
+    });
+    return m;
+  };
+  const buyName = k => k === '__flav' ? 'Ароматизатори' : invItemInfo(k).name;
+  const BUY_ORDER = ['nicotine', '__flav', 'virginia', 'burley', '__soda', 'glycerin', 'sugar', 'citric_acid'];
+  const buyRank = k => { const i = BUY_ORDER.indexOf(k !== '__flav' && /сода/i.test(buyName(k)) ? '__soda' : k); return i < 0 ? 99 : i; };
+  const buyCur = buyBy(r), buyPrev = pr ? buyBy(pr) : null;
+  const buySum = m => [...m.values()].reduce((t, o) => t + o.sum, 0);
+  const bT = buySum(buyCur), bP = buyPrev ? buySum(buyPrev) : null;
+  let buyDet = '';
+  if (bT || bP) {
+    const keys = [...new Set([...buyCur.keys(), ...(buyPrev ? buyPrev.keys() : [])])]
+      .sort((a, b) => buyRank(a) - buyRank(b) || (buyCur.get(b)?.sum || 0) - (buyCur.get(a)?.sum || 0));
+    buyDet = `<tr class="pnl-det pnl-cat pnl-x2 pnl-info" data-pd="all" data-pdh="c_buy" onclick="togglePnl('c_buy')"><td>${arrow}<i class="dot" style="background:#5856D6"></i>Закупівля сировини<span class="pnl-note">довідково · не входить у суму, вже врахована в собівартості</span></td><td>${fmtMoney(bT)}</td>${pp ? `<td class="muted">${fmtMoney(bP)}</td>` + deltaCell(bT, bP, true) : ''}<td class="muted">${share(bT)}</td></tr>`
+      + keys.map(k => {
+          const o = buyCur.get(k) || { sum: 0, kg: 0 }, po = buyPrev ? buyPrev.get(k) : null;
+          return `<tr class="pnl-det pnl-item" data-pd="c_buy" data-pp="all"><td>${escHtml(buyName(k))}${o.kg ? ` <span class="muted" style="white-space:nowrap">· ${fmtKgRep(o.kg)}</span>` : ''}</td><td>${fmtMoney(o.sum)}</td>${pp ? `<td class="muted">${fmtMoney(po ? po.sum : 0)}</td>` + deltaCell(o.sum, po ? po.sum : 0, true) : ''}<td></td></tr>`;
+        }).join('');
+  }
+  const costDet = (costCats.length ? costCats.join('') : `<tr class="pnl-det" data-pd="all"><td class="muted">Витрат за цей період немає</td><td></td>${tail}</tr>`) + buyDet;
   // «Валовий прибуток» розгортається: виручка та собівартість, кожна – до окремих замовлень
   const shipItems = DB.shipments.filter(x => inRange(r, x.date) && fShip(x)).sort((a, b) => b.date.localeCompare(a.date));
   const groups = shipGroups(shipItems);
