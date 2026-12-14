@@ -819,7 +819,16 @@ html{scrollbar-gutter:stable;}
 .sg-arrow{transform-origin:50% 50%;text-align:center;}
 tr.sg-head,tr.pnl-x,tr.cm-head{cursor:pointer;}
 tr.cm-head:hover td{background:var(--surface2);}
-tr.cm-head.open .sg-arrow svg{transform:rotate(90deg);}
+tr.cm-head.exp .sg-arrow svg,tr.cm-x.exp .sg-arrow svg{transform:rotate(90deg);}
+tr.cm-x{cursor:pointer;}
+tr.cm-x:hover td{background:#F2F2F7!important;}
+tr.cm-op.cm-l1 td:first-child{padding-left:24px!important;}
+tr.cm-op.cm-l1 td{font-size:13px;font-weight:500;color:var(--text1);}
+tr.cm-op.cm-l2 td:first-child{padding-left:46px!important;}
+tr.cm-op.cm-l3 td:first-child{padding-left:64px!important;}
+.cm-cnt{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:var(--surface2);color:var(--text3);font-size:10.5px;font-weight:500;line-height:16px;vertical-align:1px;}
+.fx-cash .nw{white-space:nowrap;}
+@media (max-width:640px){tr.cm-op.cm-l1 td:first-child{padding-left:12px!important;}tr.cm-op.cm-l2 td:first-child{padding-left:24px!important;}tr.cm-op.cm-l3 td:first-child{padding-left:34px!important;}tr.cm-op .pd-date{display:block;margin:0 0 1px;}.fx-cash .cm-sub{display:block;font-size:11.5px;margin-top:1px;}.fx-cash .cm-sub .sep{display:none;}tr.cm-x .cm-sub{padding-left:18px;}tr.cm-op.cm-l1 td{font-size:12.5px;}}
 .cm-cnt{display:inline-block;font-size:10.5px;font-weight:500;color:var(--text3);background:var(--surface2);border-radius:8px;padding:0 6px;margin-left:4px;text-transform:none;vertical-align:1px;}
 tr.cm-op{display:none;}
 tr.cm-op.open{display:table-row;}
@@ -859,9 +868,6 @@ tr.pnl-det td{font-size:12.5px;background:var(--surface2,#fafaf9);}
 tr.pnl-det td:first-child{padding-left:28px!important;}
 tr.pnl-det.pnl-cat td{font-weight:500;color:var(--text1);}
 tr.pnl-det.pnl-x2{cursor:pointer;}
-tr.pnl-det.pnl-info td{border-top:1px dashed var(--border2,#D1D1D6)!important;}
-tr.pnl-det.pnl-info td:not(:first-child){color:var(--text2)!important;}
-.pnl-note{display:block;font-size:11px;font-weight:400;color:var(--text3);margin:1px 0 0 34px;}
 tr.pnl-det.pnl-x2:hover td{background:#F2F2F7!important;}
 tr.pnl-x2.exp .sg-arrow svg{transform:rotate(90deg);}
 tr.pnl-det.pnl-cat td:first-child{padding-left:22px!important;}
@@ -6344,11 +6350,15 @@ function renderOpexCats() {
     return `<button type="button" class="opex-cat${c.id === cur ? ' active' : ''}${own ? ' own' : ''}" onclick="selectOpexCat('${c.id}')"><i style="background:${c.color}"></i>${escHtml(c.label)}${own ? `<span class="opex-cat-del" role="button" title="Видалити категорію" onclick="event.stopPropagation(); deleteOpexCat('${c.id}')">×</span>` : ''}</button>`;
   }).join('') + `<button type="button" class="opex-cat opex-cat-add" onclick="addOpexCat()">+ Категорія</button>`;
 }
+// Сировину треба вносити приходом на склад – інакше вона потрапить і в собівартість, і в операційні витрати
+const RAW_RE = /нікот|nicot|аром|flav|тютю|табак|virgin|вірджин|вирджин|берл|burley|гліцер|глицер|glycer|цукор|сахар|кислот|сода|soda/i;
+const rawWarn = (what) => uiConfirm(`Це сировина? ${what}\n\nСировину вносьте через Склад → Прихід із ціною – тоді вона піде в собівартість і в «Закупівлю сировини» у «Русі коштів». Якщо внести її ще й сюди, витрата порахується двічі.`, { okText: 'Все одно додати', cancelText: 'Скасувати' });
 async function addOpexCat() {
   const raw = await uiDialog({ msg: 'Назва нової категорії витрат:', input: true, okText: 'Додати' });
   const name = opexCatLabel(raw);
   if (!name) return;
   if (allOpexCats().some(c => c.label.toLowerCase() === name.toLowerCase())) { showToast('Така категорія вже є'); return; }
+  if (RAW_RE.test(name) && !await rawWarn(`Категорія «${name}» схожа на сировину.`)) return;
   if (!DB.opexCats) DB.opexCats = [];
   const used = new Set(allOpexCats().map(c => c.color));
   const color = OPEX_PALETTE.find(c => !used.has(c)) || OPEX_PALETTE[DB.opexCats.length % OPEX_PALETTE.length];
@@ -6388,12 +6398,14 @@ function toggleOpexForm() {
   }
 }
 
-function addOpex() {
+async function addOpex() {
   const date = gn('opexDate')?.value;
   const cat  = gn('opexCat')?.value || 'other';
   const name = gn('opexName')?.value.trim();
   const amount = parseFloat(gn('opexAmount')?.value);
   if (!date || !amount || amount <= 0) { showToast('Вкажіть дату та суму'); return; }
+  const hit = [opexCat(cat).label, name].find(t => t && RAW_RE.test(t));
+  if (hit && !await rawWarn(`«${hit}» схоже на сировину.`)) return;
   if (!DB.opexLog) DB.opexLog = [];
   DB.opexLog.push({ id: 'opex_' + Date.now(), date, category: cat, name: name || opexCat(cat).label, amount });
   gn('opexName').value = '';
@@ -6582,36 +6594,7 @@ function reportPnL() {
           return itemRow('c_wo', w.date, `${escHtml(w.itemName || invItemInfo(w.key).name)} · ${fmtQty(q, u)} ${u}${w.reason ? `<span class="muted"> · ${escHtml(w.reason)}</span>` : ''}`, writeoffValue(w));
         }).join('') : `<tr class="pnl-det pnl-item" data-pd="c_wo" data-pp="all"><td class="muted">У цьому періоді списань немає</td><td></td>${tail}</tr>`));
   }
-  // Довідково: закупівля сировини за період (приходи з ціною). У суму «Всі витрати» не додається:
-  // куплена сировина вже потрапляє в собівартість проданої продукції – інакше витрати порахувались би двічі.
-  const buyBy = range => {
-    const m = new Map();
-    (DB.receipts || []).forEach(rc => {
-      if (!(rc.price > 0) || !inRange(range, rc.date) || !fItem(rc.key)) return;
-      const k = String(rc.key).startsWith('flav_') ? '__flav' : rc.key;      // ароматизатори – однією сумою
-      const kg = rc.unit === 'г' ? rc.qty / 1000 : rc.qty;
-      const o = m.get(k) || { sum: 0, kg: 0 };
-      o.sum += rc.price * kg; o.kg += kg; m.set(k, o);
-    });
-    return m;
-  };
-  const buyName = k => k === '__flav' ? 'Ароматизатори' : invItemInfo(k).name;
-  const BUY_ORDER = ['nicotine', '__flav', 'virginia', 'burley', '__soda', 'glycerin', 'sugar', 'citric_acid'];
-  const buyRank = k => { const i = BUY_ORDER.indexOf(k !== '__flav' && /сода/i.test(buyName(k)) ? '__soda' : k); return i < 0 ? 99 : i; };
-  const buyCur = buyBy(r), buyPrev = pr ? buyBy(pr) : null;
-  const buySum = m => [...m.values()].reduce((t, o) => t + o.sum, 0);
-  const bT = buySum(buyCur), bP = buyPrev ? buySum(buyPrev) : null;
-  let buyDet = '';
-  if (bT || bP) {
-    const keys = [...new Set([...buyCur.keys(), ...(buyPrev ? buyPrev.keys() : [])])]
-      .sort((a, b) => buyRank(a) - buyRank(b) || (buyCur.get(b)?.sum || 0) - (buyCur.get(a)?.sum || 0));
-    buyDet = `<tr class="pnl-det pnl-cat pnl-x2 pnl-info" data-pd="all" data-pdh="c_buy" onclick="togglePnl('c_buy')"><td>${arrow}<i class="dot" style="background:#5856D6"></i>Закупівля сировини<span class="pnl-note">довідково · не входить у суму, вже врахована в собівартості</span></td><td>${fmtMoney(bT)}</td>${pp ? `<td class="muted">${fmtMoney(bP)}</td>` + deltaCell(bT, bP, true) : ''}<td class="muted">${share(bT)}</td></tr>`
-      + keys.map(k => {
-          const o = buyCur.get(k) || { sum: 0, kg: 0 }, po = buyPrev ? buyPrev.get(k) : null;
-          return `<tr class="pnl-det pnl-item" data-pd="c_buy" data-pp="all"><td>${escHtml(buyName(k))}${o.kg ? ` <span class="muted" style="white-space:nowrap">· ${fmtKgRep(o.kg)}</span>` : ''}</td><td>${fmtMoney(o.sum)}</td>${pp ? `<td class="muted">${fmtMoney(po ? po.sum : 0)}</td>` + deltaCell(o.sum, po ? po.sum : 0, true) : ''}<td></td></tr>`;
-        }).join('');
-  }
-  const costDet = (costCats.length ? costCats.join('') : `<tr class="pnl-det" data-pd="all"><td class="muted">Витрат за цей період немає</td><td></td>${tail}</tr>`) + buyDet;
+  const costDet = costCats.length ? costCats.join('') : `<tr class="pnl-det" data-pd="all"><td class="muted">Витрат за цей період немає</td><td></td>${tail}</tr>`;
   // «Валовий прибуток» розгортається: виручка та собівартість, кожна – до окремих замовлень
   const shipItems = DB.shipments.filter(x => inRange(r, x.date) && fShip(x)).sort((a, b) => b.date.localeCompare(a.date));
   const groups = shipGroups(shipItems);
@@ -6726,44 +6709,90 @@ function reportClients() {
 }
 
 // Рух коштів: місяці розгортаються до окремих операцій
+// Дерево в «Русі коштів»: рядок має data-cm (ключ батька) і, якщо розгортається, data-cmh (власний ключ)
 function toggleCashMonth(k) {
-  document.querySelectorAll(`#repBody tr[data-cm="${k}"]`).forEach(tr => tr.classList.toggle('open'));
-  document.querySelector(`#repBody tr[data-cmh="${k}"]`)?.classList.toggle('open');
+  const q = v => (window.CSS && CSS.escape) ? CSS.escape(v) : String(v).replace(/"/g, '\\"');
+  const hdr = document.querySelector(`#repBody tr[data-cmh="${q(k)}"]`); if (!hdr) return;
+  const open = !hdr.classList.contains('exp');
+  hdr.classList.toggle('exp', open);
+  const setKids = (key, show) => document.querySelectorAll(`#repBody tr[data-cm="${q(key)}"]`).forEach(tr => {
+    tr.classList.toggle('open', show);
+    if (!show && tr.dataset.cmh) { tr.classList.remove('exp'); setKids(tr.dataset.cmh, false); }   // згортаємо вкладені рівні
+  });
+  setKids(k, open);
 }
+// Сировина в закупівлях: ароматизатори – однією групою, порядок – як у виробництві
+const BUY_ORDER = ['nicotine', '__flav', 'virginia', 'burley', '__soda', 'glycerin', 'sugar', 'citric_acid'];
+const buyGroupKey = key => String(key).startsWith('flav_') ? '__flav' : key;
+const buyGroupName = k => k === '__flav' ? 'Ароматизатори' : invItemInfo(k).name;
+const buyGroupRank = k => { const i = BUY_ORDER.indexOf(k !== '__flav' && /сода/i.test(buyGroupName(k)) ? '__soda' : k); return i < 0 ? 99 : i; };
+
 function reportCash() {
   const r = repRange();
   const months = {};
   const bucket = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}`; };
-  const add = (d, k, v, label) => {
-    const m = bucket(d);
-    if (!months[m]) months[m] = { inflow: 0, purchases: 0, opex: 0, ops: [] };
-    months[m][k] += v;
-    months[m].ops.push({ date: d, k, v, label });
-  };
-  DB.shipments.filter(s => inRange(r, s.date) && fShip(s)).forEach(s =>
-    add(s.date, 'inflow', s.totalSum || 0, `<b>Відвантаження</b> · ${escHtml(cleanName(s.recipeName))} · ${kgFmt(s.amountKg)}${s.client ? ' · ' + escHtml(s.client) : ''}`));
-  (DB.receipts || []).filter(x => inRange(r, x.date) && x.price && fItem(x.key)).forEach(x => {
-    const u = invItemInfo(x.key).unit;
-    add(x.date, 'purchases', toKg(x.key, x.qty) * x.price, `<b>Прихід</b> · ${escHtml(x.itemName || invItemInfo(x.key).name)} · ${fmtQty(x.qty, u)} ${u} × ${fmtMoney(x.price)}/кг`);
-  });
-  (DB.opexLog || []).filter(e => inRange(r, e.date + 'T12:00:00') && !repFocus).forEach(e =>
-    add(e.date + 'T12:00:00', 'opex', e.amount, `<b>${opexCat(e.category).label}</b>${e.name ? ' · ' + escHtml(e.name) : ''}`));
+  const M = d => { const m = bucket(d); return months[m] || (months[m] = { inflow: 0, purchases: 0, opex: 0, n: 0, ships: [], buys: [], opexL: [] }); };
+  DB.shipments.filter(s => inRange(r, s.date) && fShip(s)).forEach(s => { const m = M(s.date); m.inflow += s.totalSum || 0; m.ships.push(s); m.n++; });
+  (DB.receipts || []).filter(x => inRange(r, x.date) && x.price > 0 && fItem(x.key)).forEach(x => { const m = M(x.date); const v = toKg(x.key, x.qty) * x.price; m.purchases += v; m.buys.push({ ...x, v }); m.n++; });
+  (DB.opexLog || []).filter(e => inRange(r, e.date + 'T12:00:00') && !repFocus).forEach(e => { const m = M(e.date + 'T12:00:00'); m.opex += e.amount; m.opexL.push(e); m.n++; });
   const keys = Object.keys(months).sort();
   if (!keys.length) return `<div class="log-empty">Немає руху коштів за цей період</div>`;
   const neg = v => v ? '−' + fmtMoney(v) : fmtMoney(0);
   const signed = v => `<span class="${v >= 0 ? 'up' : 'down'}">${v > 0 ? '+' : v < 0 ? '−' : ''}${fmtMoney(Math.abs(v))}</span>`;
   const dt = d => new Date(d).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit' });
+  const arrow = '<span class="sg-arrow"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3.5 2l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+  const cnt = n => `<span class="cm-cnt">${n}</span>`;
+  // одна колонка суми залежно від типу: надходження / закупівлі / опер. витрати
+  const cells = (kind, v) => kind === 'in'
+    ? `<td>${fmtMoney(v)}</td><td></td><td></td><td>${signed(v)}</td><td></td>`
+    : kind === 'buy' ? `<td></td><td class="muted">${neg(v)}</td><td></td><td>${signed(-v)}</td><td></td>`
+    : `<td></td><td></td><td class="muted">${neg(v)}</td><td>${signed(-v)}</td><td></td>`;
+  // рядок, що розгортається (рівень 1 – категорія, рівень 2 – сировина), і кінцевий рядок-запис
+  const branch = (lvl, parent, key, label, kind, v) => `<tr class="cm-op cm-x cm-l${lvl}" data-cm="${escHtml(parent)}" data-cmh="${escHtml(key)}" onclick="toggleCashMonth(this.dataset.cmh)"><td>${arrow}${label}</td>${cells(kind, v)}</tr>`;
+  const leaf = (lvl, parent, html, kind, v) => `<tr class="cm-op cm-l${lvl}" data-cm="${escHtml(parent)}"><td>${html}</td>${cells(kind, v)}</tr>`;
+  const dot = c => `<i class="dot" style="background:${c}"></i>`;
   let cum = 0;
   const T = { inflow: 0, purchases: 0, opex: 0 };
   const rows = keys.map(k => {
     const m = months[k], net = m.inflow - m.purchases - m.opex;
     cum += net; T.inflow += m.inflow; T.purchases += m.purchases; T.opex += m.opex;
-    const label = new Date(k + '-15').toLocaleDateString('uk-UA', { month: 'long', year: 'numeric' });
-    const ops = [...m.ops].sort((a, b) => b.date.localeCompare(a.date)).map(o => `<tr class="cm-op" data-cm="${k}">
-      <td><span class="pd-date">${dt(o.date)}</span>${o.label}</td>
-      <td>${o.k === 'inflow' ? fmtMoney(o.v) : ''}</td><td class="muted">${o.k === 'purchases' ? neg(o.v) : ''}</td><td class="muted">${o.k === 'opex' ? neg(o.v) : ''}</td>
-      <td>${signed(o.k === 'inflow' ? o.v : -o.v)}</td><td></td></tr>`).join('');
-    return `<tr class="cm-head" data-cmh="${k}" onclick="toggleCashMonth('${k}')"><td style="text-transform:capitalize"><span class="sg-arrow"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3.5 2l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${label} <span class="cm-cnt">${m.ops.length}</span></td><td>${fmtMoney(m.inflow)}</td><td class="muted">${neg(m.purchases)}</td><td class="muted">${neg(m.opex)}</td><td>${signed(net)}</td><td>${cum < 0 ? '−' : ''}${fmtMoney(Math.abs(cum))}</td></tr>${ops}`;
+    const ml = new Date(k + '-15').toLocaleDateString('uk-UA', { month: 'long' });
+    const label = ml.charAt(0).toUpperCase() + ml.slice(1) + ' ' + k.slice(0, 4);
+    let det = '';
+    // Надходження → замовлення
+    if (m.ships.length) {
+      const gs = shipGroups([...m.ships].sort((a, b) => b.date.localeCompare(a.date)));
+      det += branch(1, k, `${k}|in`, `${dot('#34C759')}Надходження від продажів ${cnt(gs.length)}`, 'in', m.inflow)
+        + gs.map(g => {
+            const sum = g.lines.reduce((t, x) => t + (x.totalSum || 0), 0), kg = g.lines.reduce((t, x) => t + x.amountKg, 0);
+            const what = g.lines.map(x => escHtml(cleanName(x.recipeName))).join(', ');
+            return leaf(2, `${k}|in`, `<span class="pd-date">${dt(g.date)}</span>${g.client ? escHtml(g.client) : ''}<span class="muted cm-sub">${g.client ? '<span class="sep"> · </span>' : ''}${what} · ${kgFmt(kg)}</span>`, 'in', sum);
+          }).join('');
+    }
+    // Закупівля сировини → сировина (ароматизатори разом) → окремі приходи
+    if (m.buys.length) {
+      const by = {};
+      m.buys.forEach(x => { const g = buyGroupKey(x.key); (by[g] = by[g] || { v: 0, kg: 0, list: [] }); by[g].v += x.v; by[g].kg += toKg(x.key, x.qty); by[g].list.push(x); });
+      const gk = Object.keys(by).sort((a, b) => buyGroupRank(a) - buyGroupRank(b) || by[b].v - by[a].v);
+      det += branch(1, k, `${k}|buy`, `${dot('#5856D6')}Закупівля сировини ${cnt(m.buys.length)}`, 'buy', m.purchases)
+        + gk.map(g => branch(2, `${k}|buy`, `${k}|buy|${g}`, `${escHtml(buyGroupName(g))}<span class="muted nw cm-sub"><span class="sep"> · </span>${kgFmt(by[g].kg)}</span>`, 'buy', by[g].v)
+          + by[g].list.sort((a, b) => b.date.localeCompare(a.date)).map(x => {
+              const u = invItemInfo(x.key).unit;
+              return leaf(3, `${k}|buy|${g}`, `<span class="pd-date">${dt(x.date)}</span>${escHtml(x.itemName || invItemInfo(x.key).name)}<span class="muted cm-sub"><span class="sep"> · </span><span class="nw">${fmtQty(x.qty, u)} ${u} × ${fmtMoney(x.price)}/кг</span></span>`, 'buy', x.v);
+            }).join('')).join('');
+    }
+    // Операційні витрати → за категоріями → окремі записи
+    if (m.opexL.length) {
+      const byC = {};
+      m.opexL.forEach(e => { const c = opexCat(e.category).id; (byC[c] = byC[c] || []).push(e); });
+      det += allOpexCats().filter(c => byC[c.id]).map(c => {
+        const list = byC[c.id].sort((a, b) => b.date.localeCompare(a.date)), sum = list.reduce((t, e) => t + e.amount, 0);
+        return branch(1, k, `${k}|o|${c.id}`, `${dot(c.color)}${escHtml(c.label)} ${cnt(list.length)}`, 'opex', sum)
+          + list.map(e => leaf(2, `${k}|o|${c.id}`, `<span class="pd-date">${dt(e.date + 'T12:00:00')}</span>${escHtml(e.name || c.label)}`, 'opex', e.amount)).join('');
+      }).join('');
+    }
+    return `<tr class="cm-head" data-cmh="${k}" onclick="toggleCashMonth(this.dataset.cmh)"><td>${arrow}${label} ${cnt(m.n)}</td>
+      <td>${fmtMoney(m.inflow)}</td><td class="muted">${neg(m.purchases)}</td><td class="muted">${neg(m.opex)}</td><td>${signed(net)}</td><td>${signed(cum)}</td></tr>${det}`;
   }).join('');
   const tnet = T.inflow - T.purchases - T.opex;
   return `
@@ -6773,7 +6802,7 @@ function reportCash() {
         <tr class="tot hl"><td>Разом</td><td>${fmtMoney(T.inflow)}</td><td>${neg(T.purchases)}</td><td>${neg(T.opex)}</td><td>${signed(tnet)}</td><td></td></tr>
       </tbody>
     </table>
-    <div class="rep-note">Натисніть на місяць, щоб побачити всі операції. Спрощений рух коштів: відвантаження вважається оплаченим у день відвантаження, прихід із ціною – оплаченим у день приходу. Приходи без ціни не враховуються.</div>`;
+    <div class="rep-note">Натисніть на місяць, щоб побачити категорії, а на категорію – окремі операції. Закупівля сировини – це приходи на склад із ціною (ароматизатори однією групою). Спрощений рух коштів: відвантаження вважається оплаченим у день відвантаження, прихід із ціною – оплаченим у день приходу. Приходи без ціни та безкоштовні не враховуються.</div>`;
 }
 
 function stockKg(items) { return items.reduce((t, i) => { const q = Math.max(0, i.qty || 0); return t + (i.unit === 'г' ? q / 1000 : i.unit === 'кг' ? q : 0); }, 0); }
@@ -7357,6 +7386,10 @@ const PDF_CSS = `
   tr.tot td{font-weight:600;border-top:1px solid #A1A1AA}
   tr.hl td{background:#F4F4F5}
   tr.sub td:first-child{padding-left:20px;color:#52525B}
+  tr.cm-head td{font-weight:600;border-top:1px solid #D4D4D8}
+  tr.cm-l1 td{font-weight:500}tr.cm-l1 td:first-child{padding-left:10px}
+  tr.cm-l2 td,tr.cm-l3 td{font-size:9pt}tr.cm-l2 td:first-child{padding-left:22px}tr.cm-l3 td:first-child{padding-left:34px}
+  .cm-cnt{display:none}.pd-date{color:#A1A1AA;margin-right:6px}.fx-cash .nw{white-space:nowrap}.fx-cash td:not(:first-child){white-space:nowrap}
   .muted{color:#71717A}.c{text-align:center}
   .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}
   .cls{display:inline-block;width:18px;line-height:18px;border-radius:4px;text-align:center;font-weight:600;font-size:8.5pt}
