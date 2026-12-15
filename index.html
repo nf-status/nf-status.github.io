@@ -805,6 +805,7 @@ html{scrollbar-gutter:stable;}
 .fx-aging td:nth-child(4),.fx-aging th:nth-child(4){text-align:center;}
 .fx-aging .share{display:flex;width:100%;justify-content:flex-end;gap:8px;white-space:nowrap;}
 .fx-aging .share .bar{flex:1 1 auto;min-width:24px;max-width:70px;width:auto;}
+.fx-aging .share .aging-remain-txt{flex:0 0 auto;min-width:6.4em;text-align:right;font-variant-numeric:tabular-nums;}
 .fx-aging tr.sg-item .share .bar{background:var(--border);}
 .mob-only{display:none!important;}
 @media (max-width:640px){
@@ -812,6 +813,7 @@ html{scrollbar-gutter:stable;}
   .fx-aging th:first-child{width:44%;}
   .fx-aging td,.fx-aging th{font-size:12px;padding-left:4px!important;padding-right:4px!important;}
   .fx-aging .share .bar{display:none;}
+  .fx-aging .share .aging-remain-txt{min-width:0;}
   .fx-aging td{white-space:nowrap;}
   .fx-aging .mob-only{display:inline-block!important;margin-top:6px;}
 }
@@ -7285,13 +7287,13 @@ function reportAging() {
         return `<tr class="sg-head" data-sgh="ag${gi}" onclick="toggleStockGroup('ag${gi}')">
           <td><span class="sg-arrow"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3.5 2l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${escHtml(x.name)}</td><td class="muted">${x.n}</td><td class="aging-val">${kgFmt(x.kg)}</td>
           <td>${fmtDT(x.next)}</td>
-          <td><div class="share"><span class="bar aging-progress"><i style="width:${pctOf(first).toFixed(0)}%"></i></span>${fmtLeft(nextEnd - now)}</div></td></tr>
+          <td><div class="share"><span class="bar aging-progress"><i style="width:${pctOf(first).toFixed(0)}%"></i></span><span class="aging-remain-txt">${fmtLeft(nextEnd - now)}</span></div></td></tr>
         ${batches.map(p => `<tr class="sg-item" data-sg="ag${gi}">
           <td><span class="muted">Виготовлено</span> ${fmtDT(p.agingStart || p.date)}<span class="muted"> · ${escHtml(p.agingDays)} дн</span>${p.note ? `<div class="muted" style="font-size:11px">${escHtml(p.note)}</div>` : ''}<button type="button" class="ops-btn outline sm mob-only no-pdf" onclick="event.stopPropagation();releaseBatchNow('${p.id}').then(()=>switchReport('aging'))">Готово достроково</button></td>
           <td class="no-pdf"><button type="button" class="ops-btn outline sm" onclick="event.stopPropagation();releaseBatchNow('${p.id}').then(()=>switchReport('aging'))">Готово достроково</button></td>
           <td class="aging-val">${kgFmt(p.totalKg)}</td>
           <td>${fmtDT(p.agingUntil)}</td>
-          <td><div class="share"><span class="bar aging-progress"><i style="width:${pctOf(p).toFixed(0)}%"></i></span>${fmtLeft(new Date(p.agingUntil) - now)}</div></td></tr>`).join('')}`;
+          <td><div class="share"><span class="bar aging-progress"><i style="width:${pctOf(p).toFixed(0)}%"></i></span><span class="aging-remain-txt">${fmtLeft(new Date(p.agingUntil) - now)}</span></div></td></tr>`).join('')}`;
       }).join('')}
       <tr class="tot"><td>Разом</td><td>${list.length}</td><td class="aging-val">${kgFmt(total)}</td><td></td><td></td></tr>
       </tbody></table>
