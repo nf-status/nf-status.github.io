@@ -6107,7 +6107,9 @@ function setRecipeFilter(val) {
   renderRecipeList();
 }
 
+let _recListY = 0;   // місце в асортименті, з якого відкрили техкарту
 function openRecipeFromList(id) {
+  _recListY = window.scrollY;
   try { if (history.state && history.state.hk) history.replaceState({ ...history.state, sy: Math.round(window.scrollY) }, ''); } catch (e) {}
   switchTab('calc');
   loadRecipe(id);
@@ -6117,6 +6119,7 @@ function openRecipeFromList(id) {
 }
 
 function newRecipeFromList() {
+  _recListY = window.scrollY;
   currentRecipeId = null;
   calcEditMode = true;
   switchTab('calc');
@@ -7177,6 +7180,8 @@ async function approveTester(id) {
 
 // ══ Навігація «назад / вперед»: історія переходів між вкладками, розділами, звітами й рецептами ══
 let navApplying = false, navTimer = null;
+// прокрутку при поверненні відновлюємо самі – інакше браузер робить це паралельно і сторінка смикається
+try { history.scrollRestoration = 'manual'; } catch (e) {}
 function navCurrent() {
   const tab = document.querySelector('.tab-btn.active')?.dataset.tab || 'recipes';
   const st = { hk: 1, tab };
@@ -7210,10 +7215,11 @@ function navApply(st) {
       }
     }
     // повертаємось на те місце сторінки, де були (напр., до відкритої техкарти в асортименті)
-    if (st.tab !== 'calc' && st.sy > 0) {
+    // – одразу, до першого кадру, щоб список не мигав згори й не «стрибав»
+    if (st.tab !== 'calc' && st.sy != null) {
       const y = st.sy;
-      requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, y)));
-      setTimeout(() => window.scrollTo(0, y), 120);
+      window.scrollTo(0, y);
+      requestAnimationFrame(() => { if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); });
     }
   } finally { setTimeout(() => { navApplying = false; }, 200); }
 }
@@ -7873,6 +7879,7 @@ function switchTab(name) {
   }
   closePopovers();
   if (name !== 'tk' && tkEditMode) { tkEditMode = false; tkSnapshot = null; applyTKMode(); }
+  const fromCalc = gn('tab-calc').classList.contains('active');
   document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   gn('tab-' + name).classList.add('active');
@@ -7883,7 +7890,7 @@ function switchTab(name) {
     fab.style.display = (name === 'recipes' || name === 'tk') ? 'flex' : 'none';
     fab.title = name === 'tk' ? 'Нова техкарта' : 'Новий рецепт';
   }
-  if (name === 'recipes') renderRecipeList();
+  if (name === 'recipes') { renderRecipeList(); if (fromCalc) window.scrollTo(0, _recListY); }
   if (name === 'sklad') { switchSkladPage('zalishky'); renderInventory(); renderAuditLog(); }
   if (name === 'fin') renderFin();
   if (name === 'reports') renderReports();
@@ -8893,6 +8900,7 @@ document.addEventListener('click', e => {
 // Сторінка м'яко проявляється при перемиканні
 function pageIn(el) {
   if (!el) return;
+  if (navApplying) { el.classList.remove('page-in'); return; }   // «назад / вперед» – без анімації появи
   el.classList.remove('page-in'); void el.offsetWidth; el.classList.add('page-in');
   clearTimeout(el._pinT); el._pinT = setTimeout(() => el.classList.remove('page-in'), 500);
 }
